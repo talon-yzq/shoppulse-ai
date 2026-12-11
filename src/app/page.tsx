@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
+import { Suspense } from "react";
+import Link from "next/link";
 import { BookOpenText, Coins, SearchCheck, Sparkles } from "lucide-react";
 
+import { HeaderAuth } from "@/components/shared/header-auth";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface FeatureItem {
   title: string;
@@ -51,7 +55,12 @@ export default function HomePage(): ReactElement {
             <Sparkles className="size-5 text-primary" />
             <span>ShopPulse AI</span>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <Suspense fallback={<Skeleton className="h-7 w-24 rounded-lg" />}>
+              <HeaderAuth />
+            </Suspense>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -72,6 +81,14 @@ export default function HomePage(): ReactElement {
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button
               size="lg"
+              render={<Link href="/dashboard" />}
+              nativeButton={false}
+            >
+              Open Dashboard
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
               render={<a href="#features" />}
               nativeButton={false}
             >

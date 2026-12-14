@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { I18nServerProvider } from "@/components/shared/i18n-server-provider";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -42,7 +44,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <Suspense fallback={null}>
+            <I18nServerProvider>{children}</I18nServerProvider>
+          </Suspense>
           <Toaster richColors position="top-right" />
         </ThemeProvider>
       </body>

@@ -1,0 +1,270 @@
+export interface Dictionary {
+  common: {
+    brandHomeAria: string;
+    toggleTheme: string;
+    switchLanguage: string;
+    languageShort: string;
+    backToHome: string;
+    cancel: string;
+    close: string;
+    saving: string;
+    edit: string;
+    delete: string;
+    creditsUnit: string;
+    creditSingular: string;
+    creditPlural: string;
+  };
+  nav: {
+    dashboard: string;
+    signIn: string;
+    signOut: string;
+    signingOut: string;
+  };
+  home: {
+    badge: string;
+    heroTitle: string;
+    heroDescription: string;
+    openDashboard: string;
+    exploreCapabilities: string;
+    featuresAria: string;
+    features: {
+      seoTitle: string;
+      seoDescription: string;
+      seoDetail: string;
+      ragTitle: string;
+      ragDescription: string;
+      ragDetail: string;
+      billingTitle: string;
+      billingDescription: string;
+      billingDetail: string;
+    };
+    footerStack: string;
+  };
+  login: {
+    title: string;
+    description: string;
+    continueWithGitHub: string;
+    continueWithGoogle: string;
+    redirecting: string;
+    noProvidersNotice: string;
+    starterCreditsNote: string;
+    errors: {
+      OAuthAccountNotLinked: string;
+      AccessDenied: string;
+      Configuration: string;
+      Default: string;
+    };
+  };
+  dashboard: {
+    welcomeBack: string;
+    defaultMerchantName: string;
+    oauthConnectedFallback: string;
+    creditsAvailable: string;
+    metricsAria: string;
+    managementAria: string;
+    metrics: {
+      creditBalance: string;
+      creditBalanceHint: string;
+      storeProfiles: string;
+      storeProfilesHint: string;
+      generationHistory: string;
+      generationHistoryHint: string;
+    };
+  };
+  stores: {
+    title: string;
+    description: string;
+    addStore: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    addFirstStore: string;
+    noAudienceNote: string;
+    dialogCreateTitle: string;
+    dialogEditTitle: string;
+    dialogDescription: string;
+    fieldName: string;
+    fieldNamePlaceholder: string;
+    fieldUrl: string;
+    fieldUrlPlaceholder: string;
+    fieldBrandTone: string;
+    fieldAudience: string;
+    fieldAudiencePlaceholder: string;
+    submitCreate: string;
+    submitEdit: string;
+    validationFallback: string;
+    brandTones: {
+      professional: string;
+      friendly: string;
+      luxury: string;
+      playful: string;
+    };
+    toastAdded: string;
+    toastUpdated: string;
+    toastDeleted: string;
+  };
+  generations: {
+    title: string;
+    description: string;
+    saveDraft: string;
+    urlPlaceholder: string;
+    promptPlaceholder: string;
+    draftCostHint: string;
+    saveToHistory: string;
+    validationFallback: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    deleteRecordAria: string;
+    types: {
+      seo_diagnostic: string;
+      rag_qa: string;
+      chat: string;
+    };
+    toastSaved: string;
+    toastDeleted: string;
+  };
+}
+
+export const enDictionary: Dictionary = {
+  common: {
+    brandHomeAria: "ShopPulse AI Home",
+    toggleTheme: "Toggle theme",
+    switchLanguage: "Switch to Chinese",
+    languageShort: "中文",
+    backToHome: "Back to Home",
+    cancel: "Cancel",
+    close: "Close",
+    saving: "Saving",
+    edit: "Edit",
+    delete: "Delete",
+    creditsUnit: "credits",
+    creditSingular: "credit",
+    creditPlural: "credits",
+  },
+  nav: {
+    dashboard: "Dashboard",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    signingOut: "Signing out...",
+  },
+  home: {
+    badge: "AI-Powered E-Commerce SaaS",
+    heroTitle: "Turn Shopify product pages into high-converting search assets.",
+    heroDescription:
+      "ShopPulse AI combines structured product SEO diagnostics with a retrieval-augmented customer support knowledge base, built for modern e-commerce teams.",
+    openDashboard: "Open Dashboard",
+    exploreCapabilities: "Explore Capabilities",
+    featuresAria: "Core capabilities",
+    features: {
+      seoTitle: "Shopify SEO Diagnostics",
+      seoDescription:
+        "Structured audits for product titles, metadata, and copy.",
+      seoDetail:
+        "Paste any Shopify product URL to stream actionable SEO scorecards, keyword gaps, and conversion-ready rewrites.",
+      ragTitle: "RAG Support Knowledge Base",
+      ragDescription: "Vector-powered answers grounded in your store policies.",
+      ragDetail:
+        "Index shipping, refund, and product docs with pgvector so customer questions receive accurate, cited responses.",
+      billingTitle: "Transparent Credit Billing",
+      billingDescription: "Pay-as-you-grow credits backed by Stripe webhooks.",
+      billingDetail:
+        "Start with 20 free credits on sign-in and top up anytime with transactional, idempotent credit accounting.",
+    },
+    footerStack: "Next.js 16 · Tailwind CSS v4 · shadcn/ui",
+  },
+  login: {
+    title: "Sign in to your workspace",
+    description:
+      "Connect your account to run Shopify SEO diagnostics and manage your store knowledge base.",
+    continueWithGitHub: "Continue with GitHub",
+    continueWithGoogle: "Continue with Google",
+    redirecting: "Redirecting...",
+    noProvidersNotice:
+      "No OAuth providers are configured yet. Add AUTH_GITHUB_ID and AUTH_GITHUB_SECRET in .env.local to enable sign-in.",
+    starterCreditsNote: "20 free credits granted automatically on first sign-in",
+    errors: {
+      OAuthAccountNotLinked:
+        "This email is already linked to another sign-in provider. Please use your original provider.",
+      AccessDenied: "Access was denied by the OAuth provider. Please try again.",
+      Configuration:
+        "Authentication provider configuration is incomplete. Check your environment variables.",
+      Default: "Unable to complete sign-in. Please try again.",
+    },
+  },
+  dashboard: {
+    welcomeBack: "Welcome back",
+    defaultMerchantName: "Merchant",
+    oauthConnectedFallback: "OAuth account connected",
+    creditsAvailable: "credits available",
+    metricsAria: "Workspace metrics",
+    managementAria: "Workspace management",
+    metrics: {
+      creditBalance: "Credit Balance",
+      creditBalanceHint:
+        "New accounts start with 20 free credits for SEO audits and RAG chat.",
+      storeProfiles: "Store Profiles",
+      storeProfilesHint:
+        "Connected Shopify storefronts and brand tones saved for AI context.",
+      generationHistory: "Generation History",
+      generationHistoryHint:
+        "Recent diagnostic drafts and AI runs persisted in Supabase PostgreSQL.",
+    },
+  },
+  stores: {
+    title: "Store Profiles",
+    description:
+      "Manage your Shopify stores and brand voice with instant optimistic updates.",
+    addStore: "Add Store",
+    emptyTitle: "No store profiles yet",
+    emptyDescription:
+      "Add your first Shopify store so SEO diagnostics and RAG answers stay aligned with your brand tone.",
+    addFirstStore: "Add your first store",
+    noAudienceNote: "No target audience note added yet.",
+    dialogCreateTitle: "Add store profile",
+    dialogEditTitle: "Edit store profile",
+    dialogDescription:
+      "Save your Shopify store details and brand voice so AI diagnostics tailor recommendations automatically.",
+    fieldName: "Store name",
+    fieldNamePlaceholder: "Nordic Brew Coffee",
+    fieldUrl: "Shopify store URL",
+    fieldUrlPlaceholder: "https://nordicbrew.myshopify.com",
+    fieldBrandTone: "Brand tone",
+    fieldAudience: "Target audience (optional)",
+    fieldAudiencePlaceholder:
+      "Specialty coffee enthusiasts looking for single-origin beans and pour-over gear.",
+    submitCreate: "Add store",
+    submitEdit: "Save changes",
+    validationFallback: "Please check your store details.",
+    brandTones: {
+      professional: "Professional",
+      friendly: "Friendly",
+      luxury: "Luxury",
+      playful: "Playful",
+    },
+    toastAdded: "Added store",
+    toastUpdated: "Updated store",
+    toastDeleted: "Deleted store",
+  },
+  generations: {
+    title: "Generation History",
+    description:
+      "Track saved SEO diagnostic drafts and AI runs persisted in Supabase.",
+    saveDraft: "Save Draft",
+    urlPlaceholder: "Product URL (optional, e.g. myshop.com/products/mug)",
+    promptPlaceholder:
+      "SEO focus (e.g. Improve title keywords & meta description)",
+    draftCostHint: "Drafts cost 0 credits until AI analysis runs.",
+    saveToHistory: "Save to History",
+    validationFallback: "Please enter a valid prompt.",
+    emptyTitle: "No generation history yet",
+    emptyDescription:
+      "Save a diagnostic draft now to test optimistic history updates, or run AI diagnostics to populate this list.",
+    deleteRecordAria: "Delete generation record",
+    types: {
+      seo_diagnostic: "SEO Diagnostic",
+      rag_qa: "RAG Q&A",
+      chat: "AI Chat",
+    },
+    toastSaved: "Diagnostic draft saved to history",
+    toastDeleted: "Removed history record",
+  },
+};

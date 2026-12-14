@@ -5,10 +5,12 @@ import { Loader2, LogOut } from "lucide-react";
 import { useFormStatus } from "react-dom";
 
 import { signOutAction } from "@/actions/auth";
+import { useI18n } from "@/components/shared/i18n-provider";
 import { Button } from "@/components/ui/button";
 
 function SignOutSubmitButton(): ReactElement {
   const { pending } = useFormStatus();
+  const { t } = useI18n();
 
   return (
     <Button type="submit" variant="outline" size="sm" disabled={pending}>
@@ -17,7 +19,7 @@ function SignOutSubmitButton(): ReactElement {
       ) : (
         <LogOut className="size-4" />
       )}
-      <span>{pending ? "Signing out..." : "Sign out"}</span>
+      <span>{pending ? t.nav.signingOut : t.nav.signOut}</span>
     </Button>
   );
 }

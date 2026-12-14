@@ -5,11 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
-import { Activity, Coins, Sparkles, Store } from "lucide-react";
+import { Activity, Coins, Store } from "lucide-react";
 
 import { GenerationHistoryPanel } from "@/app/dashboard/_components/generation-history-panel";
 import { SignOutButton } from "@/app/dashboard/_components/sign-out-button";
 import { StoreProfilesPanel } from "@/app/dashboard/_components/store-profiles-panel";
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import {
   Card,
@@ -22,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/db";
 import { generations, storeProfiles } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { getServerI18n } from "@/lib/i18n/server";
 import type { GenerationItem, StoreProfileItem } from "@/types/dashboard";
 
 export const metadata: Metadata = {
@@ -36,7 +39,7 @@ function getInitials(name: string | null, email: string | null): string {
 }
 
 async function DashboardOverview(): Promise<ReactElement> {
-  const user = await getCurrentUser();
+  const [user, { t }] = await Promise.all([getCurrentUser(), getServerI18n()]);
 
   if (!user) {
     redirect("/login");
@@ -95,73 +98,80 @@ async function DashboardOverview(): Promise<ReactElement> {
           )}
           <div className="flex flex-col gap-0.5">
             <h1 className="text-xl font-semibold tracking-tight">
-              Welcome back, {user.name ?? "Merchant"}
+              {t.dashboard.welcomeBack},{" "}
+              {user.name ?? t.dashboard.defaultMerchantName}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {user.email ?? "OAuth account connected"}
+              {user.email ?? t.dashboard.oauthConnectedFallback}
             </p>
           </div>
         </div>
 
-        <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-muted/60 px-3.5 py-2 text-sm">
+        <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm">
           <Coins className="size-4 text-primary" />
           <span className="font-semibold text-foreground">{user.credits}</span>
-          <span className="text-muted-foreground">credits available</span>
+          <span className="text-muted-foreground">
+            {t.dashboard.creditsAvailable}
+          </span>
         </div>
       </section>
 
       <section
-        aria-label="Workspace metrics"
+        aria-label={t.dashboard.metricsAria}
         className="grid gap-4 sm:grid-cols-3"
       >
         <Card>
           <CardHeader>
-            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
+            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Coins className="size-4" />
             </div>
-            <CardDescription>Credit Balance</CardDescription>
+            <CardDescription>{t.dashboard.metrics.creditBalance}</CardDescription>
             <CardTitle className="text-2xl font-semibold">
               {user.credits}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            New accounts start with 20 free credits for SEO audits and RAG chat.
+            {t.dashboard.metrics.creditBalanceHint}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
+            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Store className="size-4" />
             </div>
-            <CardDescription>Store Profiles</CardDescription>
+            <CardDescription>{t.dashboard.metrics.storeProfiles}</CardDescription>
             <CardTitle className="text-2xl font-semibold">
               {initialProfiles.length}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Connected Shopify storefronts and brand tones saved for AI context.
+            {t.dashboard.metrics.storeProfilesHint}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
+            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Activity className="size-4" />
             </div>
-            <CardDescription>Generation History</CardDescription>
+            <CardDescription>
+              {t.dashboard.metrics.generationHistory}
+            </CardDescription>
             <CardTitle className="text-2xl font-semibold">
               {initialGenerations.length}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Recent diagnostic drafts and AI runs persisted in Supabase
-            PostgreSQL.
+            {t.dashboard.metrics.generationHistoryHint}
           </CardContent>
         </Card>
       </section>
 
-      <section aria-label="Workspace management" className="flex flex-col gap-6">
+      <section
+        aria-label={t.dashboard.managementAria}
+        className="flex flex-col gap-6"
+      >
         <StoreProfilesPanel initialProfiles={initialProfiles} />
         <GenerationHistoryPanel initialGenerations={initialGenerations} />
       </section>
@@ -195,20 +205,19 @@ function DashboardSkeleton(): ReactElement {
   );
 }
 
-export default function DashboardPage(): ReactElement {
+export default async function DashboardPage(): Promise<ReactElement> {
+  const { t } = await getServerI18n();
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2 font-semibold tracking-tight"
-          >
-            <Sparkles className="size-5 text-primary" />
-            <span>ShopPulse AI</span>
+          <Link href="/" aria-label={t.common.brandHomeAria}>
+            <BrandLogo />
           </Link>
 
           <div className="flex items-center gap-2">
+            <LanguageToggle />
             <ThemeToggle />
             <SignOutButton />
           </div>

@@ -16,6 +16,7 @@ import {
   createGenerationDraftAction,
   deleteGenerationAction,
 } from "@/actions/generations";
+import { useI18n } from "@/components/shared/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,14 +28,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import type { Locale } from "@/lib/i18n";
 import { createGenerationNoteSchema } from "@/lib/validations/store-profile";
-import type { GenerationItem, GenerationItemType } from "@/types/dashboard";
-
-const GENERATION_TYPE_LABELS: Record<GenerationItemType, string> = {
-  seo_diagnostic: "SEO Diagnostic",
-  rag_qa: "RAG Q&A",
-  chat: "AI Chat",
-};
+import type { GenerationItem } from "@/types/dashboard";
 
 type OptimisticGenerationAction =
   | { type: "add"; item: GenerationItem }
@@ -52,12 +48,12 @@ function generationsReducer(
   }
 }
 
-function formatUtcTimestamp(isoString: string): string {
+function formatUtcTimestamp(isoString: string, locale: Locale): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-US", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -73,6 +69,7 @@ interface GenerationHistoryPanelProps {
 export function GenerationHistoryPanel({
   initialGenerations,
 }: GenerationHistoryPanelProps): ReactElement {
+  const { locale, t } = useI18n();
   const [showDraftForm, setShowDraftForm] = useState<boolean>(false);
   const [sourceUrl, setSourceUrl] = useState<string>("");
   const [prompt, setPrompt] = useState<string>("");
@@ -92,7 +89,7 @@ export function GenerationHistoryPanel({
     });
     if (!parsed.success) {
       setFormError(
-        parsed.error.issues[0]?.message ?? "Please enter a valid prompt.",
+        parsed.error.issues[0]?.message ?? t.generations.validationFallback,
       );
       return;
     }
@@ -129,7 +126,7 @@ export function GenerationHistoryPanel({
         return;
       }
 
-      toast.success("Diagnostic draft saved to history");
+      toast.success(t.generations.toastSaved);
     });
   }
 
@@ -144,7 +141,7 @@ export function GenerationHistoryPanel({
         return;
       }
 
-      toast.success("Removed history record");
+      toast.success(t.generations.toastDeleted);
     });
   }
 
@@ -152,15 +149,12 @@ export function GenerationHistoryPanel({
     <Card>
       <CardHeader className="border-b border-border/70">
         <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <History className="size-4" />
           </div>
           <div className="flex flex-col gap-0.5">
-            <CardTitle>Generation History</CardTitle>
-            <CardDescription>
-              Track saved SEO diagnostic drafts and AI runs persisted in
-              Supabase.
-            </CardDescription>
+            <CardTitle>{t.generations.title}</CardTitle>
+            <CardDescription>{t.generations.description}</CardDescription>
           </div>
         </div>
         <CardAction>
@@ -173,7 +167,7 @@ export function GenerationHistoryPanel({
             }}
           >
             <Plus className="size-4" />
-            <span>{showDraftForm ? "Close" : "Save Draft"}</span>
+            <span>{showDraftForm ? t.common.close : t.generations.saveDraft}</span>
           </Button>
         </CardAction>
       </CardHeader>
@@ -187,13 +181,13 @@ export function GenerationHistoryPanel({
             <div className="grid gap-2.5 sm:grid-cols-2">
               <Input
                 name="sourceUrl"
-                placeholder="Product URL (optional, e.g. myshop.com/products/mug)"
+                placeholder={t.generations.urlPlaceholder}
                 value={sourceUrl}
                 onChange={(event) => setSourceUrl(event.target.value)}
               />
               <Input
                 name="prompt"
-                placeholder="SEO focus (e.g. Improve title keywords & meta description)"
+                placeholder={t.generations.promptPlaceholder}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 required
@@ -208,11 +202,11 @@ export function GenerationHistoryPanel({
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">
-                Drafts cost 0 credits until AI analysis runs in Day 8–9.
+                {t.generations.draftCostHint}
               </span>
               <Button type="submit" size="sm">
                 <Sparkles className="size-3.5" />
-                <span>Save to History</span>
+                <span>{t.generations.saveToHistory}</span>
               </Button>
             </div>
           </form>
@@ -225,11 +219,10 @@ export function GenerationHistoryPanel({
             </div>
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-foreground">
-                No generation history yet
+                {t.generations.emptyTitle}
               </p>
               <p className="max-w-sm text-xs text-muted-foreground">
-                Save a diagnostic draft now to test optimistic history updates,
-                or wait for streaming AI diagnostics in Phase 2.
+                {t.generations.emptyDescription}
               </p>
             </div>
           </div>
@@ -244,19 +237,22 @@ export function GenerationHistoryPanel({
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">
-                      {GENERATION_TYPE_LABELS[item.type]}
+                      {t.generations.types[item.type]}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {item.creditsUsed} credit{item.creditsUsed === 1 ? "" : "s"}
+                      {item.creditsUsed}{" "}
+                      {item.creditsUsed === 1
+                        ? t.common.creditSingular
+                        : t.common.creditPlural}
                     </span>
                     <span className="text-xs text-muted-foreground">·</span>
                     <span className="text-xs text-muted-foreground">
-                      {formatUtcTimestamp(item.createdAt)} UTC
+                      {formatUtcTimestamp(item.createdAt, locale)} UTC
                     </span>
                     {item.pending ? (
                       <Badge variant="outline">
                         <Loader2 className="size-3 animate-spin" />
-                        Saving
+                        {t.common.saving}
                       </Badge>
                     ) : null}
                   </div>
@@ -282,7 +278,7 @@ export function GenerationHistoryPanel({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Delete generation record"
+                  aria-label={t.generations.deleteRecordAria}
                   disabled={Boolean(item.pending)}
                   onClick={() => handleDelete(item)}
                   className="shrink-0 self-end text-destructive hover:bg-destructive/10 hover:text-destructive sm:self-center"

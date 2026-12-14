@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useFormStatus } from "react-dom";
 
 import { signInWithOAuthAction } from "@/actions/auth";
+import { useI18n } from "@/components/shared/i18n-provider";
 import { Button } from "@/components/ui/button";
 
 interface OAuthLoginButtonsProps {
@@ -15,12 +16,14 @@ interface OAuthLoginButtonsProps {
 
 interface ProviderSubmitButtonProps {
   label: string;
+  redirectingLabel: string;
   variant: "default" | "outline";
   icon: ReactElement;
 }
 
 function ProviderSubmitButton({
   label,
+  redirectingLabel,
   variant,
   icon,
 }: ProviderSubmitButtonProps): ReactElement {
@@ -35,7 +38,7 @@ function ProviderSubmitButton({
       disabled={pending}
     >
       {pending ? <Loader2 className="size-4 animate-spin" /> : icon}
-      <span>{pending ? "Redirecting..." : label}</span>
+      <span>{pending ? redirectingLabel : label}</span>
     </Button>
   );
 }
@@ -80,17 +83,14 @@ export function OAuthLoginButtons({
   googleEnabled,
   callbackUrl,
 }: OAuthLoginButtonsProps): ReactElement {
+  const { t } = useI18n();
   const signInGitHub = signInWithOAuthAction.bind(null, "github", callbackUrl);
   const signInGoogle = signInWithOAuthAction.bind(null, "google", callbackUrl);
 
   if (!githubEnabled && !googleEnabled) {
     return (
       <div className="rounded-lg border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
-        No OAuth providers are configured yet. Add{" "}
-        <code className="font-mono text-foreground">AUTH_GITHUB_ID</code> and{" "}
-        <code className="font-mono text-foreground">AUTH_GITHUB_SECRET</code> in{" "}
-        <code className="font-mono text-foreground">.env.local</code> to enable
-        sign-in.
+        {t.login.noProvidersNotice}
       </div>
     );
   }
@@ -100,7 +100,8 @@ export function OAuthLoginButtons({
       {githubEnabled ? (
         <form action={signInGitHub}>
           <ProviderSubmitButton
-            label="Continue with GitHub"
+            label={t.login.continueWithGitHub}
+            redirectingLabel={t.login.redirecting}
             variant="default"
             icon={<GitHubIcon />}
           />
@@ -110,7 +111,8 @@ export function OAuthLoginButtons({
       {googleEnabled ? (
         <form action={signInGoogle}>
           <ProviderSubmitButton
-            label="Continue with Google"
+            label={t.login.continueWithGoogle}
+            redirectingLabel={t.login.redirecting}
             variant={githubEnabled ? "outline" : "default"}
             icon={<GoogleIcon />}
           />

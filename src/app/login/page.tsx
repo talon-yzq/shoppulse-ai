@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, Coins, Sparkles } from "lucide-react";
+import { ArrowLeft, Coins } from "lucide-react";
 
 import { OAuthLoginButtons } from "@/app/login/_components/oauth-login-buttons";
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,10 +19,13 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { enabledOAuthProviders } from "@/lib/auth.config";
+import type { Dictionary } from "@/lib/i18n";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Sign in to ShopPulse AI to access your SEO diagnostics dashboard.",
+  description:
+    "Sign in to ShopPulse AI to access your SEO diagnostics dashboard.",
 };
 
 interface LoginSearchParams {
@@ -28,29 +33,38 @@ interface LoginSearchParams {
   error?: string | string[];
 }
 
-const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  OAuthAccountNotLinked:
-    "This email is already linked to another sign-in provider. Please use your original provider.",
-  AccessDenied: "Access was denied by the OAuth provider. Please try again.",
-  Configuration:
-    "Authentication provider configuration is incomplete. Check your environment variables.",
-  Default: "Unable to complete sign-in. Please try again.",
-};
-
 function getFirstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function resolveAuthErrorMessage(
+  errorCode: string,
+  errors: Dictionary["login"]["errors"],
+): string {
+  switch (errorCode) {
+    case "OAuthAccountNotLinked":
+      return errors.OAuthAccountNotLinked;
+    case "AccessDenied":
+      return errors.AccessDenied;
+    case "Configuration":
+      return errors.Configuration;
+    default:
+      return errors.Default;
+  }
+}
+
 async function LoginCardContent({
   searchParams,
+  t,
 }: {
   searchParams: Promise<LoginSearchParams>;
+  t: Dictionary;
 }): Promise<ReactElement> {
   const resolvedParams = await searchParams;
   const callbackUrl = getFirstParam(resolvedParams.callbackUrl);
   const errorCode = getFirstParam(resolvedParams.error);
   const errorMessage = errorCode
-    ? (AUTH_ERROR_MESSAGES[errorCode] ?? AUTH_ERROR_MESSAGES.Default)
+    ? resolveAuthErrorMessage(errorCode, t.login.errors)
     : undefined;
 
   return (
@@ -82,11 +96,13 @@ function LoginCardSkeleton(): ReactElement {
   );
 }
 
-export default function LoginPage({
+export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<LoginSearchParams>;
-}): ReactElement {
+}): Promise<ReactElement> {
+  const { t } = await getServerI18n();
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border/80 bg-background/95 backdrop-blur">
@@ -98,34 +114,31 @@ export default function LoginPage({
             nativeButton={false}
           >
             <ArrowLeft className="size-4" />
-            <span>Back to Home</span>
+            <span>{t.common.backToHome}</span>
           </Button>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
         <Card>
           <CardHeader className="gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="size-4 text-primary" />
-              <span>ShopPulse AI</span>
-            </div>
-            <CardTitle className="text-xl">Sign in to your workspace</CardTitle>
-            <CardDescription>
-              Connect your account to run Shopify SEO diagnostics and manage
-              your store knowledge base.
-            </CardDescription>
+            <BrandLogo markClassName="size-6" />
+            <CardTitle className="text-xl">{t.login.title}</CardTitle>
+            <CardDescription>{t.login.description}</CardDescription>
           </CardHeader>
 
           <Suspense fallback={<LoginCardSkeleton />}>
-            <LoginCardContent searchParams={searchParams} />
+            <LoginCardContent searchParams={searchParams} t={t} />
           </Suspense>
 
           <CardFooter className="justify-between gap-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <Coins className="size-3.5 text-foreground" />
-              <span>20 free credits granted automatically on first sign-in</span>
+              <Coins className="size-3.5 text-primary" />
+              <span>{t.login.starterCreditsNote}</span>
             </span>
           </CardFooter>
         </Card>

@@ -3,6 +3,7 @@
 import type { FormEvent, ReactElement } from "react";
 import { useState } from "react";
 
+import { useI18n } from "@/components/shared/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  STORE_BRAND_TONE_LABELS,
   STORE_BRAND_TONES,
   storeProfileInputSchema,
   type BrandToneOption,
@@ -48,6 +48,7 @@ function StoreProfileFormFields({
   onClose,
   onSubmitProfile,
 }: StoreProfileFormFieldsProps): ReactElement {
+  const { t } = useI18n();
   const [name, setName] = useState<string>(editingProfile?.name ?? "");
   const [storeUrl, setStoreUrl] = useState<string>(
     editingProfile?.storeUrl ?? "",
@@ -73,7 +74,7 @@ function StoreProfileFormFields({
     const parsed = storeProfileInputSchema.safeParse(rawValues);
     if (!parsed.success) {
       setErrorMessage(
-        parsed.error.issues[0]?.message ?? "Please check your store details.",
+        parsed.error.issues[0]?.message ?? t.stores.validationFallback,
       );
       return;
     }
@@ -94,11 +95,11 @@ function StoreProfileFormFields({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="store-name">Store name</Label>
+        <Label htmlFor="store-name">{t.stores.fieldName}</Label>
         <Input
           id="store-name"
           name="name"
-          placeholder="Nordic Brew Coffee"
+          placeholder={t.stores.fieldNamePlaceholder}
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
@@ -107,11 +108,11 @@ function StoreProfileFormFields({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="store-url">Shopify store URL</Label>
+        <Label htmlFor="store-url">{t.stores.fieldUrl}</Label>
         <Input
           id="store-url"
           name="storeUrl"
-          placeholder="https://nordicbrew.myshopify.com"
+          placeholder={t.stores.fieldUrlPlaceholder}
           value={storeUrl}
           onChange={(event) => setStoreUrl(event.target.value)}
           required
@@ -119,10 +120,10 @@ function StoreProfileFormFields({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Brand tone</Label>
+        <Label>{t.stores.fieldBrandTone}</Label>
         <div
           role="radiogroup"
-          aria-label="Brand tone"
+          aria-label={t.stores.fieldBrandTone}
           className="grid grid-cols-2 gap-2"
         >
           {STORE_BRAND_TONES.map((tone) => {
@@ -137,7 +138,7 @@ function StoreProfileFormFields({
                 onClick={() => setBrandTone(tone)}
                 className="justify-center"
               >
-                {STORE_BRAND_TONE_LABELS[tone]}
+                {t.stores.brandTones[tone]}
               </Button>
             );
           })}
@@ -145,11 +146,11 @@ function StoreProfileFormFields({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="store-audience">Target audience (optional)</Label>
+        <Label htmlFor="store-audience">{t.stores.fieldAudience}</Label>
         <Textarea
           id="store-audience"
           name="targetAudience"
-          placeholder="Specialty coffee enthusiasts looking for single-origin beans and pour-over gear."
+          placeholder={t.stores.fieldAudiencePlaceholder}
           value={targetAudience}
           onChange={(event) => setTargetAudience(event.target.value)}
           rows={3}
@@ -168,10 +169,10 @@ function StoreProfileFormFields({
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button type="submit">
-          {editingProfile ? "Save changes" : "Add store"}
+          {editingProfile ? t.stores.submitEdit : t.stores.submitCreate}
         </Button>
       </DialogFooter>
     </form>
@@ -184,17 +185,18 @@ export function StoreProfileDialog({
   editingProfile,
   onSubmitProfile,
 }: StoreProfileDialogProps): ReactElement {
+  const { t } = useI18n();
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {editingProfile ? "Edit store profile" : "Add store profile"}
+            {editingProfile
+              ? t.stores.dialogEditTitle
+              : t.stores.dialogCreateTitle}
           </DialogTitle>
-          <DialogDescription>
-            Save your Shopify store details and brand voice so AI diagnostics
-            tailor recommendations automatically.
-          </DialogDescription>
+          <DialogDescription>{t.stores.dialogDescription}</DialogDescription>
         </DialogHeader>
 
         {open ? (

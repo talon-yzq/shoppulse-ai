@@ -4,9 +4,10 @@ import { LayoutDashboard, LogIn } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export async function HeaderAuth(): Promise<ReactElement> {
-  const session = await getSession();
+  const [session, { t }] = await Promise.all([getSession(), getServerI18n()]);
 
   if (session?.user) {
     return (
@@ -16,7 +17,7 @@ export async function HeaderAuth(): Promise<ReactElement> {
         nativeButton={false}
       >
         <LayoutDashboard className="size-4" />
-        <span>Dashboard</span>
+        <span>{t.nav.dashboard}</span>
       </Button>
     );
   }
@@ -29,7 +30,7 @@ export async function HeaderAuth(): Promise<ReactElement> {
       nativeButton={false}
     >
       <LogIn className="size-4" />
-      <span>Sign in</span>
+      <span>{t.nav.signIn}</span>
     </Button>
   );
 }

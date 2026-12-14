@@ -18,6 +18,7 @@ import {
   updateStoreProfileAction,
 } from "@/actions/store-profiles";
 import { StoreProfileDialog } from "@/app/dashboard/_components/store-profile-dialog";
+import { useI18n } from "@/components/shared/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,10 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  STORE_BRAND_TONE_LABELS,
-  type StoreProfileFormInput,
-} from "@/lib/validations/store-profile";
+import type { StoreProfileFormInput } from "@/lib/validations/store-profile";
 import type { StoreProfileItem } from "@/types/dashboard";
 
 type OptimisticStoreAction =
@@ -62,6 +60,7 @@ interface StoreProfilesPanelProps {
 export function StoreProfilesPanel({
   initialProfiles,
 }: StoreProfilesPanelProps): ReactElement {
+  const { t } = useI18n();
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [editingProfile, setEditingProfile] =
     useState<StoreProfileItem | null>(null);
@@ -116,7 +115,7 @@ export function StoreProfilesPanel({
           return;
         }
 
-        toast.success(`Updated "${result.data.name}"`);
+        toast.success(`${t.stores.toastUpdated}: "${result.data.name}"`);
       });
       return;
     }
@@ -143,7 +142,7 @@ export function StoreProfilesPanel({
         return;
       }
 
-      toast.success(`Added "${result.data.name}"`);
+      toast.success(`${t.stores.toastAdded}: "${result.data.name}"`);
     });
   }
 
@@ -158,7 +157,7 @@ export function StoreProfilesPanel({
         return;
       }
 
-      toast.success(`Deleted "${profile.name}"`);
+      toast.success(`${t.stores.toastDeleted}: "${profile.name}"`);
     });
   }
 
@@ -167,21 +166,18 @@ export function StoreProfilesPanel({
       <Card>
         <CardHeader className="border-b border-border/70">
           <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Store className="size-4" />
             </div>
             <div className="flex flex-col gap-0.5">
-              <CardTitle>Store Profiles</CardTitle>
-              <CardDescription>
-                Manage your Shopify stores and brand voice with instant
-                optimistic updates.
-              </CardDescription>
+              <CardTitle>{t.stores.title}</CardTitle>
+              <CardDescription>{t.stores.description}</CardDescription>
             </div>
           </div>
           <CardAction>
             <Button size="sm" onClick={handleOpenCreate}>
               <Plus className="size-4" />
-              <span>Add Store</span>
+              <span>{t.stores.addStore}</span>
             </Button>
           </CardAction>
         </CardHeader>
@@ -194,16 +190,15 @@ export function StoreProfilesPanel({
               </div>
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium text-foreground">
-                  No store profiles yet
+                  {t.stores.emptyTitle}
                 </p>
                 <p className="max-w-sm text-xs text-muted-foreground">
-                  Add your first Shopify store so SEO diagnostics and RAG
-                  answers stay aligned with your brand tone.
+                  {t.stores.emptyDescription}
                 </p>
               </div>
               <Button size="sm" variant="outline" onClick={handleOpenCreate}>
                 <Plus className="size-4" />
-                <span>Add your first store</span>
+                <span>{t.stores.addFirstStore}</span>
               </Button>
             </div>
           ) : (
@@ -224,7 +219,7 @@ export function StoreProfilesPanel({
                           {profile.pending ? (
                             <Badge variant="secondary">
                               <Loader2 className="size-3 animate-spin" />
-                              Saving
+                              {t.common.saving}
                             </Badge>
                           ) : null}
                         </div>
@@ -240,7 +235,7 @@ export function StoreProfilesPanel({
                       </div>
 
                       <Badge variant="outline">
-                        {STORE_BRAND_TONE_LABELS[profile.brandTone]}
+                        {t.stores.brandTones[profile.brandTone]}
                       </Badge>
                     </div>
 
@@ -250,7 +245,7 @@ export function StoreProfilesPanel({
                       </p>
                     ) : (
                       <p className="text-xs italic text-muted-foreground/75">
-                        No target audience note added yet.
+                        {t.stores.noAudienceNote}
                       </p>
                     )}
                   </div>
@@ -264,7 +259,7 @@ export function StoreProfilesPanel({
                       onClick={() => handleOpenEdit(profile)}
                     >
                       <Pencil className="size-3" />
-                      <span>Edit</span>
+                      <span>{t.common.edit}</span>
                     </Button>
                     <Button
                       type="button"
@@ -275,7 +270,7 @@ export function StoreProfilesPanel({
                       className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="size-3" />
-                      <span>Delete</span>
+                      <span>{t.common.delete}</span>
                     </Button>
                   </div>
                 </div>

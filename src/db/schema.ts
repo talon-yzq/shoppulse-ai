@@ -18,6 +18,13 @@ export const generationTypeEnum = pgEnum("generation_type", [
   "chat",
 ]);
 
+export const storeBrandToneEnum = pgEnum("store_brand_tone", [
+  "professional",
+  "friendly",
+  "luxury",
+  "playful",
+]);
+
 export const users = pgTable("users", {
   id: text("id")
     .primaryKey()
@@ -96,6 +103,36 @@ export const verificationTokens = pgTable(
   ],
 );
 
+export const storeProfiles = pgTable(
+  "store_profiles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    storeUrl: text("store_url").notNull(),
+    brandTone: storeBrandToneEnum("brand_tone")
+      .notNull()
+      .default("professional"),
+    targetAudience: text("target_audience"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index("store_profiles_user_id_idx").on(table.userId),
+    index("store_profiles_user_updated_at_idx").on(
+      table.userId,
+      table.updatedAt,
+    ),
+  ],
+);
+
 export const generations = pgTable(
   "generations",
   {
@@ -121,6 +158,7 @@ export const generations = pgTable(
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
   sessions: many(sessions),
+  storeProfiles: many(storeProfiles),
   generations: many(generations),
 }));
 
@@ -138,6 +176,13 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
   }),
 }));
 
+export const storeProfilesRelations = relations(storeProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [storeProfiles.userId],
+    references: [users.id],
+  }),
+}));
+
 export const generationsRelations = relations(generations, ({ one }) => ({
   user: one(users, {
     fields: [generations.userId],
@@ -150,6 +195,10 @@ export type NewUser = typeof users.$inferInsert;
 
 export type Account = typeof accounts.$inferSelect;
 export type NewAccount = typeof accounts.$inferInsert;
+
+export type StoreProfile = typeof storeProfiles.$inferSelect;
+export type NewStoreProfile = typeof storeProfiles.$inferInsert;
+export type StoreBrandTone = (typeof storeBrandToneEnum.enumValues)[number];
 
 export type Generation = typeof generations.$inferSelect;
 export type NewGeneration = typeof generations.$inferInsert;

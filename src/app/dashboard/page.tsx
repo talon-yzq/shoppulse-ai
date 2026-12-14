@@ -4,17 +4,12 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { count, eq } from "drizzle-orm";
-import {
-  Activity,
-  BookOpenText,
-  Coins,
-  SearchCheck,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { desc, eq } from "drizzle-orm";
+import { Activity, Coins, Sparkles, Store } from "lucide-react";
 
+import { GenerationHistoryPanel } from "@/app/dashboard/_components/generation-history-panel";
 import { SignOutButton } from "@/app/dashboard/_components/sign-out-button";
+import { StoreProfilesPanel } from "@/app/dashboard/_components/store-profiles-panel";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import {
   Card,
@@ -25,12 +20,14 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/db";
-import { generations } from "@/db/schema";
+import { generations, storeProfiles } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import type { GenerationItem, StoreProfileItem } from "@/types/dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",
-  description: "Manage your ShopPulse AI credits, diagnostics, and knowledge base.",
+  description:
+    "Manage your ShopPulse AI credits, store profiles, and generation history.",
 };
 
 function getInitials(name: string | null, email: string | null): string {
@@ -45,12 +42,37 @@ async function DashboardOverview(): Promise<ReactElement> {
     redirect("/login");
   }
 
-  const [generationStats] = await db
-    .select({ total: count() })
-    .from(generations)
-    .where(eq(generations.userId, user.id));
+  const [profileRows, generationRows] = await Promise.all([
+    db
+      .select()
+      .from(storeProfiles)
+      .where(eq(storeProfiles.userId, user.id))
+      .orderBy(desc(storeProfiles.updatedAt)),
+    db
+      .select()
+      .from(generations)
+      .where(eq(generations.userId, user.id))
+      .orderBy(desc(generations.createdAt))
+      .limit(20),
+  ]);
 
-  const generationCount = generationStats?.total ?? 0;
+  const initialProfiles: StoreProfileItem[] = profileRows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    storeUrl: row.storeUrl,
+    brandTone: row.brandTone,
+    targetAudience: row.targetAudience,
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+
+  const initialGenerations: GenerationItem[] = generationRows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    sourceUrl: row.sourceUrl,
+    prompt: row.prompt,
+    creditsUsed: row.creditsUsed,
+    createdAt: row.createdAt.toISOString(),
+  }));
 
   return (
     <div className="flex flex-col gap-8">
@@ -110,67 +132,38 @@ async function DashboardOverview(): Promise<ReactElement> {
         <Card>
           <CardHeader>
             <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
-              <Activity className="size-4" />
+              <Store className="size-4" />
             </div>
-            <CardDescription>Total Generations</CardDescription>
+            <CardDescription>Store Profiles</CardDescription>
             <CardTitle className="text-2xl font-semibold">
-              {generationCount}
+              {initialProfiles.length}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            All diagnostics and AI outputs are persisted in Supabase PostgreSQL.
+            Connected Shopify storefronts and brand tones saved for AI context.
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
-              <ShieldCheck className="size-4" />
+              <Activity className="size-4" />
             </div>
-            <CardDescription>Route Protection</CardDescription>
-            <CardTitle className="text-2xl font-semibold">Active</CardTitle>
+            <CardDescription>Generation History</CardDescription>
+            <CardTitle className="text-2xl font-semibold">
+              {initialGenerations.length}
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Protected by Next.js 16 proxy and server-side session verification.
+            Recent diagnostic drafts and AI runs persisted in Supabase
+            PostgreSQL.
           </CardContent>
         </Card>
       </section>
 
-      <section
-        aria-label="Workspace modules"
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        <Card>
-          <CardHeader>
-            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
-              <SearchCheck className="size-4" />
-            </div>
-            <CardTitle>Shopify SEO Diagnostics</CardTitle>
-            <CardDescription>
-              Analyze product pages for titles, metadata, and conversion copy.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Your workspace is authenticated and connected to Drizzle ORM. Store
-            profile CRUD and history tracking arrive in Day 4.
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
-              <BookOpenText className="size-4" />
-            </div>
-            <CardTitle>RAG Knowledge Base</CardTitle>
-            <CardDescription>
-              Index store policies and answer customer questions with citations.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Credit accounting is ready on your profile for upcoming Stripe top-ups
-            and vector-powered AI workflows.
-          </CardContent>
-        </Card>
+      <section aria-label="Workspace management" className="flex flex-col gap-6">
+        <StoreProfilesPanel initialProfiles={initialProfiles} />
+        <GenerationHistoryPanel initialGenerations={initialGenerations} />
       </section>
     </div>
   );
@@ -196,10 +189,8 @@ function DashboardSkeleton(): ReactElement {
         <Skeleton className="h-36 rounded-xl" />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-40 rounded-xl" />
-        <Skeleton className="h-40 rounded-xl" />
-      </div>
+      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-56 rounded-xl" />
     </div>
   );
 }

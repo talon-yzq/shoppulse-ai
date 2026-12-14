@@ -100,7 +100,7 @@ Update `[ ]` to `[x]` when a milestone is completed and verified.
 - [x] **Day 1**: Next.js 16 + Tailwind v4 + shadcn/ui (`base-nova`) setup & folder structure (`pnpm`)
 - [x] **Day 2**: Supabase PostgreSQL connection + Drizzle ORM schema (`users`, `generations`) + `drizzle-kit push`
 - [x] **Day 3**: Auth.js v5 (GitHub/Google OAuth) + auto-create user with 20 free credits on first login + `/dashboard` route protection
-- [ ] **Day 4**: Server Actions CRUD (store profiles & generation history) + Optimistic UI (`useOptimistic`)
+- [x] **Day 4**: Server Actions CRUD (store profiles & generation history) + Optimistic UI (`useOptimistic`)
 - [ ] **Day 5-6**: Stripe Checkout integration + `/api/webhooks/stripe` signature verification & idempotent credit top-up
 
 ### Phase 2: AI Engineering & RAG (Week 2)

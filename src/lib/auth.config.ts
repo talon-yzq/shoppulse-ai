@@ -38,6 +38,7 @@ if (env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET) {
 
 export const authConfig = {
   secret: env.AUTH_SECRET,
+  trustHost: true,
   providers,
   pages: {
     signIn: "/login",

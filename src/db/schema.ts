@@ -25,6 +25,13 @@ export const storeBrandToneEnum = pgEnum("store_brand_tone", [
   "playful",
 ]);
 
+export const creditTransactionTypeEnum = pgEnum("credit_transaction_type", [
+  "stripe_topup",
+  "ai_usage",
+  "signup_bonus",
+  "refund",
+]);
+
 export const users = pgTable("users", {
   id: text("id")
     .primaryKey()
@@ -155,11 +162,41 @@ export const generations = pgTable(
   ],
 );
 
+export const creditTransactions = pgTable(
+  "credit_transactions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: creditTransactionTypeEnum("type").notNull(),
+    delta: integer("delta").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    amountCents: integer("amount_cents"),
+    currency: text("currency"),
+    packId: text("pack_id"),
+    stripeEventId: text("stripe_event_id").unique(),
+    stripeSessionId: text("stripe_session_id").unique(),
+    description: text("description").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("credit_transactions_user_id_idx").on(table.userId),
+    index("credit_transactions_user_created_at_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
   sessions: many(sessions),
   storeProfiles: many(storeProfiles),
   generations: many(generations),
+  creditTransactions: many(creditTransactions),
 }));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
@@ -190,6 +227,16 @@ export const generationsRelations = relations(generations, ({ one }) => ({
   }),
 }));
 
+export const creditTransactionsRelations = relations(
+  creditTransactions,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [creditTransactions.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
@@ -203,3 +250,8 @@ export type StoreBrandTone = (typeof storeBrandToneEnum.enumValues)[number];
 export type Generation = typeof generations.$inferSelect;
 export type NewGeneration = typeof generations.$inferInsert;
 export type GenerationType = (typeof generationTypeEnum.enumValues)[number];
+
+export type CreditTransaction = typeof creditTransactions.$inferSelect;
+export type NewCreditTransaction = typeof creditTransactions.$inferInsert;
+export type CreditTransactionType =
+  (typeof creditTransactionTypeEnum.enumValues)[number];

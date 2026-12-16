@@ -7,6 +7,9 @@ import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { Activity, Coins, Store } from "lucide-react";
 
+import { BillingStatusToast } from "@/app/dashboard/_components/billing-status-toast";
+import { BuyCreditsDialog } from "@/app/dashboard/_components/buy-credits-dialog";
+import { CreditLedgerPanel } from "@/app/dashboard/_components/credit-ledger-panel";
 import { GenerationHistoryPanel } from "@/app/dashboard/_components/generation-history-panel";
 import { SignOutButton } from "@/app/dashboard/_components/sign-out-button";
 import { StoreProfilesPanel } from "@/app/dashboard/_components/store-profiles-panel";
@@ -22,10 +25,14 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/db";
-import { generations, storeProfiles } from "@/db/schema";
+import { creditTransactions, generations, storeProfiles } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getServerI18n } from "@/lib/i18n/server";
-import type { GenerationItem, StoreProfileItem } from "@/types/dashboard";
+import type {
+  CreditTransactionItem,
+  GenerationItem,
+  StoreProfileItem,
+} from "@/types/dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -45,7 +52,7 @@ async function DashboardOverview(): Promise<ReactElement> {
     redirect("/login");
   }
 
-  const [profileRows, generationRows] = await Promise.all([
+  const [profileRows, generationRows, transactionRows] = await Promise.all([
     db
       .select()
       .from(storeProfiles)
@@ -57,6 +64,12 @@ async function DashboardOverview(): Promise<ReactElement> {
       .where(eq(generations.userId, user.id))
       .orderBy(desc(generations.createdAt))
       .limit(20),
+    db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.userId, user.id))
+      .orderBy(desc(creditTransactions.createdAt))
+      .limit(10),
   ]);
 
   const initialProfiles: StoreProfileItem[] = profileRows.map((row) => ({
@@ -76,6 +89,20 @@ async function DashboardOverview(): Promise<ReactElement> {
     creditsUsed: row.creditsUsed,
     createdAt: row.createdAt.toISOString(),
   }));
+
+  const initialTransactions: CreditTransactionItem[] = transactionRows.map(
+    (row) => ({
+      id: row.id,
+      type: row.type,
+      delta: row.delta,
+      balanceAfter: row.balanceAfter,
+      amountCents: row.amountCents,
+      currency: row.currency,
+      packId: row.packId,
+      description: row.description,
+      createdAt: row.createdAt.toISOString(),
+    }),
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -107,12 +134,17 @@ async function DashboardOverview(): Promise<ReactElement> {
           </div>
         </div>
 
-        <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm">
-          <Coins className="size-4 text-primary" />
-          <span className="font-semibold text-foreground">{user.credits}</span>
-          <span className="text-muted-foreground">
-            {t.dashboard.creditsAvailable}
-          </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-sm">
+            <Coins className="size-4 text-primary" />
+            <span className="font-semibold text-foreground">
+              {user.credits}
+            </span>
+            <span className="text-muted-foreground">
+              {t.dashboard.creditsAvailable}
+            </span>
+          </div>
+          <BuyCreditsDialog />
         </div>
       </section>
 
@@ -174,6 +206,7 @@ async function DashboardOverview(): Promise<ReactElement> {
       >
         <StoreProfilesPanel initialProfiles={initialProfiles} />
         <GenerationHistoryPanel initialGenerations={initialGenerations} />
+        <CreditLedgerPanel initialTransactions={initialTransactions} />
       </section>
     </div>
   );
@@ -225,6 +258,9 @@ export default async function DashboardPage(): Promise<ReactElement> {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
+        <Suspense fallback={null}>
+          <BillingStatusToast />
+        </Suspense>
         <Suspense fallback={<DashboardSkeleton />}>
           <DashboardOverview />
         </Suspense>

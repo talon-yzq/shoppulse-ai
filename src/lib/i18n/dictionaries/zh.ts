@@ -135,4 +135,45 @@ export const zhDictionary: Dictionary = {
     toastSaved: "已保存诊断草稿到历史记录",
     toastDeleted: "已删除该条历史记录",
   },
+  billing: {
+    buyCredits: "充值积分",
+    dialogTitle: "购买积分套餐",
+    dialogDescription:
+      "通过 Stripe Checkout 一次性购买，支付完成后经 Webhook 验签并幂等自动到账。",
+    popularBadge: "推荐",
+    oneTime: "一次性",
+    redirectingCheckout: "正在跳转收银台...",
+    choosePack: "立即购买",
+    perCreditUnit: "/ 积分",
+    secureStripeNote:
+      "由 Stripe 安全处理支付；积分永久有效，通过数据库事务与唯一事件键防重复发放。",
+    packs: {
+      starter_50: {
+        name: "入门包",
+        subtitle: "适合为核心主力商品快速体验 SEO 诊断。",
+      },
+      growth_200: {
+        name: "成长包",
+        subtitle: "高性价比，适合日常 Shopify 选品与 RAG 客服问答。",
+      },
+      scale_600: {
+        name: "旗舰包",
+        subtitle: "面向多店铺高频诊断与批量知识库运营。",
+      },
+    },
+    toastSuccess: "支付已提交！积分正通过 Stripe Webhook 同步到账。",
+    toastCanceled: "已取消支付，未产生任何扣款。",
+    ledgerTitle: "积分流水",
+    ledgerDescription: "记录在 PostgreSQL 中的 Stripe 充值与积分变动明细。",
+    ledgerEmptyTitle: "暂无充值流水",
+    ledgerEmptyDescription:
+      "你已拥有 20 初始免费积分；通过 Stripe 完成任意充值后，到账流水会自动展示在这里。",
+    balanceAfterLabel: "变动后余额",
+    types: {
+      stripe_topup: "Stripe 充值",
+      ai_usage: "AI 消耗",
+      signup_bonus: "注册赠送",
+      refund: "退款",
+    },
+  },
 };

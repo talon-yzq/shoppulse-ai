@@ -122,6 +122,35 @@ export interface Dictionary {
     toastSaved: string;
     toastDeleted: string;
   };
+  billing: {
+    buyCredits: string;
+    dialogTitle: string;
+    dialogDescription: string;
+    popularBadge: string;
+    oneTime: string;
+    redirectingCheckout: string;
+    choosePack: string;
+    perCreditUnit: string;
+    secureStripeNote: string;
+    packs: {
+      starter_50: { name: string; subtitle: string };
+      growth_200: { name: string; subtitle: string };
+      scale_600: { name: string; subtitle: string };
+    };
+    toastSuccess: string;
+    toastCanceled: string;
+    ledgerTitle: string;
+    ledgerDescription: string;
+    ledgerEmptyTitle: string;
+    ledgerEmptyDescription: string;
+    balanceAfterLabel: string;
+    types: {
+      stripe_topup: string;
+      ai_usage: string;
+      signup_bonus: string;
+      refund: string;
+    };
+  };
 }
 
 export const enDictionary: Dictionary = {
@@ -266,5 +295,48 @@ export const enDictionary: Dictionary = {
     },
     toastSaved: "Diagnostic draft saved to history",
     toastDeleted: "Removed history record",
+  },
+  billing: {
+    buyCredits: "Buy Credits",
+    dialogTitle: "Top up your credit balance",
+    dialogDescription:
+      "One-time credit packs powered by Stripe Checkout. Credits are granted automatically via signed webhooks.",
+    popularBadge: "Popular",
+    oneTime: "one-time",
+    redirectingCheckout: "Opening Checkout...",
+    choosePack: "Purchase",
+    perCreditUnit: "/ credit",
+    secureStripeNote:
+      "Processed securely by Stripe. Credits never expire and are added via idempotent database transactions.",
+    packs: {
+      starter_50: {
+        name: "Starter Pack",
+        subtitle: "Ideal for testing SEO diagnostics on key products.",
+      },
+      growth_200: {
+        name: "Growth Pack",
+        subtitle: "Best value for active Shopify catalogs & RAG Q&A.",
+      },
+      scale_600: {
+        name: "Scale Pack",
+        subtitle: "High-volume audits for multi-store merchants.",
+      },
+    },
+    toastSuccess:
+      "Payment received! Your credit balance is syncing via Stripe webhook.",
+    toastCanceled: "Checkout was canceled. No charges were made.",
+    ledgerTitle: "Credit Activity",
+    ledgerDescription:
+      "Verified Stripe top-ups and credit ledger recorded in PostgreSQL.",
+    ledgerEmptyTitle: "No billing transactions yet",
+    ledgerEmptyDescription:
+      "Your 20 starter credits are ready to use. Any Stripe top-ups will appear here automatically once confirmed.",
+    balanceAfterLabel: "Balance",
+    types: {
+      stripe_topup: "Stripe Top-up",
+      ai_usage: "AI Usage",
+      signup_bonus: "Signup Bonus",
+      refund: "Refund",
+    },
   },
 };

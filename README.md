@@ -35,6 +35,6 @@ pnpm dev                     # 启动 http://localhost:3000
 - [x] Supabase PostgreSQL + Drizzle ORM 数据层与环境变量校验
 - [x] Auth.js v5（GitHub / Google OAuth）、20 初始积分与 `/dashboard` 路由保护
 - [x] Server Actions CRUD（店铺档案 & 生成历史）与 `useOptimistic` 乐观更新
-- [ ] Stripe Checkout 积分购买与 `/api/webhooks/stripe` 幂等充值
+- [x] Stripe Checkout 积分购买与 `/api/webhooks/stripe` 幂等充值
 - [ ] Vercel AI SDK 流式对话、Shopify 商品页 SEO 结构化诊断与 `pgvector` RAG 问答
 - [ ] Upstash Redis 限流、Sentry 监控与 Vercel 生产部署

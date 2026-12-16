@@ -3,7 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 const optionalNonEmptyString = z.preprocess(
-  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  (value) =>
+    typeof value === "string" && value.trim() === "" ? undefined : value,
   z.string().min(1).optional(),
 );
 
@@ -21,6 +22,9 @@ const serverEnvSchema = z.object({
   AUTH_GITHUB_SECRET: optionalNonEmptyString,
   AUTH_GOOGLE_ID: optionalNonEmptyString,
   AUTH_GOOGLE_SECRET: optionalNonEmptyString,
+  STRIPE_SECRET_KEY: optionalNonEmptyString,
+  STRIPE_WEBHOOK_SECRET: optionalNonEmptyString,
+  NEXT_PUBLIC_APP_URL: optionalNonEmptyString,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -33,6 +37,9 @@ function parseServerEnv(): ServerEnv {
     AUTH_GITHUB_SECRET: process.env.AUTH_GITHUB_SECRET,
     AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
     AUTH_GOOGLE_SECRET: process.env.AUTH_GOOGLE_SECRET,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   });
 
   if (!parsed.success) {

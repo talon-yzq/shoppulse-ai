@@ -21,3 +21,21 @@ export interface GenerationItem {
   createdAt: string;
   pending?: boolean;
 }
+
+export type CreditTransactionItemType =
+  | "stripe_topup"
+  | "ai_usage"
+  | "signup_bonus"
+  | "refund";
+
+export interface CreditTransactionItem {
+  id: string;
+  type: CreditTransactionItemType;
+  delta: number;
+  balanceAfter: number;
+  amountCents: number | null;
+  currency: string | null;
+  packId: string | null;
+  description: string;
+  createdAt: string;
+}

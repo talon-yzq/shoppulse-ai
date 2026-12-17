@@ -25,6 +25,9 @@ const serverEnvSchema = z.object({
   STRIPE_SECRET_KEY: optionalNonEmptyString,
   STRIPE_WEBHOOK_SECRET: optionalNonEmptyString,
   NEXT_PUBLIC_APP_URL: optionalNonEmptyString,
+  AI_API_KEY: optionalNonEmptyString,
+  AI_BASE_URL: optionalNonEmptyString,
+  AI_MODEL: optionalNonEmptyString,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -40,6 +43,9 @@ function parseServerEnv(): ServerEnv {
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    AI_API_KEY: process.env.AI_API_KEY,
+    AI_BASE_URL: process.env.AI_BASE_URL,
+    AI_MODEL: process.env.AI_MODEL,
   });
 
   if (!parsed.success) {

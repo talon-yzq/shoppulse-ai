@@ -121,6 +121,17 @@ export interface Dictionary {
     };
     toastSaved: string;
     toastDeleted: string;
+    viewDetails: string;
+    detailTitle: string;
+    promptLabel: string;
+    responseLabel: string;
+    sourceUrlLabel: string;
+    modelLabel: string;
+    storeLabel: string;
+    noResultYet: string;
+    copyResponse: string;
+    copiedToast: string;
+    followUpPlaceholder: string;
   };
   billing: {
     buyCredits: string;
@@ -144,12 +155,38 @@ export interface Dictionary {
     ledgerEmptyTitle: string;
     ledgerEmptyDescription: string;
     balanceAfterLabel: string;
+    viewHistory: string;
+    historyDialogTitle: string;
+    historyDialogDescription: string;
+    filterAll: string;
+    loadMore: string;
+    loadingHistory: string;
+    showingLatestHint: string;
     types: {
       stripe_topup: string;
       ai_usage: string;
       signup_bonus: string;
       refund: string;
     };
+  };
+  chat: {
+    title: string;
+    description: string;
+    costBadge: string;
+    storeContextLabel: string;
+    noStoreContext: string;
+    clearChat: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    starterPrompts: [string, string, string];
+    inputPlaceholder: string;
+    send: string;
+    stop: string;
+    thinking: string;
+    youLabel: string;
+    assistantLabel: string;
+    noCreditsWarning: string;
+    genericError: string;
   };
 }
 
@@ -295,6 +332,18 @@ export const enDictionary: Dictionary = {
     },
     toastSaved: "Diagnostic draft saved to history",
     toastDeleted: "Removed history record",
+    viewDetails: "View details",
+    detailTitle: "Generation Details",
+    promptLabel: "Prompt",
+    responseLabel: "AI Output",
+    sourceUrlLabel: "Source URL",
+    modelLabel: "Model",
+    storeLabel: "Store",
+    noResultYet: "No AI output generated for this record yet.",
+    copyResponse: "Copy output",
+    copiedToast: "Copied to clipboard",
+    followUpPlaceholder:
+      "Ask a follow-up question in this thread... (Enter to send, 1 credit)",
   },
   billing: {
     buyCredits: "Buy Credits",
@@ -332,11 +381,46 @@ export const enDictionary: Dictionary = {
     ledgerEmptyDescription:
       "Your 20 starter credits are ready to use. Any Stripe top-ups will appear here automatically once confirmed.",
     balanceAfterLabel: "Balance",
+    viewHistory: "View History",
+    historyDialogTitle: "Credit Transaction History",
+    historyDialogDescription:
+      "Browse all Stripe top-ups, AI usage deductions, and refunds.",
+    filterAll: "All",
+    loadMore: "Load more",
+    loadingHistory: "Loading history...",
+    showingLatestHint: "Showing latest 5 records",
     types: {
       stripe_topup: "Stripe Top-up",
       ai_usage: "AI Usage",
       signup_bonus: "Signup Bonus",
       refund: "Refund",
     },
+  },
+  chat: {
+    title: "AI SEO Copilot",
+    description:
+      "Stream real-time Shopify SEO copywriting, keyword ideas, and store growth advice.",
+    costBadge: "1 credit / msg",
+    storeContextLabel: "Store context",
+    noStoreContext: "General Shopify advice",
+    clearChat: "New Chat",
+    emptyTitle: "Ask your Shopify SEO Copilot anything",
+    emptyDescription:
+      "Select a saved store profile above to automatically inject your brand tone and target audience.",
+    starterPrompts: [
+      "Write 3 high-CTR Shopify product titles and meta descriptions for a ceramic pour-over coffee dripper.",
+      "Give me a 5-point on-page SEO checklist to lift organic traffic on a Shopify product page.",
+      "Draft a clear, trust-building shipping & 30-day return FAQ block for an international DTC store.",
+    ],
+    inputPlaceholder:
+      "Ask about product titles, meta descriptions, keywords, or conversion copy... (Enter to send)",
+    send: "Send",
+    stop: "Stop",
+    thinking: "Streaming response...",
+    youLabel: "You",
+    assistantLabel: "ShopPulse AI",
+    noCreditsWarning:
+      "You have 0 credits left. Top up your balance above to keep chatting.",
+    genericError: "Failed to get AI response. Please try again.",
   },
 };

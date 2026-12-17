@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { Activity, Coins, Store } from "lucide-react";
 
+import { AiChatPanel } from "@/app/dashboard/_components/ai-chat-panel";
 import { BillingStatusToast } from "@/app/dashboard/_components/billing-status-toast";
 import { BuyCreditsDialog } from "@/app/dashboard/_components/buy-credits-dialog";
 import { CreditLedgerPanel } from "@/app/dashboard/_components/credit-ledger-panel";
@@ -52,25 +53,32 @@ async function DashboardOverview(): Promise<ReactElement> {
     redirect("/login");
   }
 
-  const [profileRows, generationRows, transactionRows] = await Promise.all([
-    db
-      .select()
-      .from(storeProfiles)
-      .where(eq(storeProfiles.userId, user.id))
-      .orderBy(desc(storeProfiles.updatedAt)),
-    db
-      .select()
-      .from(generations)
-      .where(eq(generations.userId, user.id))
-      .orderBy(desc(generations.createdAt))
-      .limit(20),
-    db
-      .select()
-      .from(creditTransactions)
-      .where(eq(creditTransactions.userId, user.id))
-      .orderBy(desc(creditTransactions.createdAt))
-      .limit(10),
-  ]);
+  const [profileRows, generationRows, transactionRows, transactionCountRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(storeProfiles)
+        .where(eq(storeProfiles.userId, user.id))
+        .orderBy(desc(storeProfiles.updatedAt)),
+      db
+        .select()
+        .from(generations)
+        .where(eq(generations.userId, user.id))
+        .orderBy(desc(generations.createdAt))
+        .limit(20),
+      db
+        .select()
+        .from(creditTransactions)
+        .where(eq(creditTransactions.userId, user.id))
+        .orderBy(desc(creditTransactions.createdAt))
+        .limit(5),
+      db
+        .select({ total: count() })
+        .from(creditTransactions)
+        .where(eq(creditTransactions.userId, user.id)),
+    ]);
+
+  const totalTransactions = transactionCountRows[0]?.total ?? 0;
 
   const initialProfiles: StoreProfileItem[] = profileRows.map((row) => ({
     id: row.id,
@@ -86,6 +94,7 @@ async function DashboardOverview(): Promise<ReactElement> {
     type: row.type,
     sourceUrl: row.sourceUrl,
     prompt: row.prompt,
+    result: row.result,
     creditsUsed: row.creditsUsed,
     createdAt: row.createdAt.toISOString(),
   }));
@@ -204,9 +213,16 @@ async function DashboardOverview(): Promise<ReactElement> {
         aria-label={t.dashboard.managementAria}
         className="flex flex-col gap-6"
       >
+        <AiChatPanel storeProfiles={initialProfiles} credits={user.credits} />
         <StoreProfilesPanel initialProfiles={initialProfiles} />
-        <GenerationHistoryPanel initialGenerations={initialGenerations} />
-        <CreditLedgerPanel initialTransactions={initialTransactions} />
+        <GenerationHistoryPanel
+          initialGenerations={initialGenerations}
+          credits={user.credits}
+        />
+        <CreditLedgerPanel
+          initialTransactions={initialTransactions}
+          totalTransactions={totalTransactions}
+        />
       </section>
     </div>
   );

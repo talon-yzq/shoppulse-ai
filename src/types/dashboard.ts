@@ -17,6 +17,7 @@ export interface GenerationItem {
   type: GenerationItemType;
   sourceUrl: string | null;
   prompt: string;
+  result: Record<string, unknown> | null;
   creditsUsed: number;
   createdAt: string;
   pending?: boolean;

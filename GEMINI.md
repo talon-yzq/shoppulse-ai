@@ -104,7 +104,7 @@ Update `[ ]` to `[x]` when a milestone is completed and verified.
 - [x] **Day 5-6**: Stripe Checkout integration + `/api/webhooks/stripe` signature verification & idempotent credit top-up
 
 ### Phase 2: AI Engineering & RAG (Week 2)
-- [ ] **Day 8**: Vercel AI SDK streaming chat (`useChat`)
+- [x] **Day 8**: Vercel AI SDK streaming chat (`useChat`)
 - [ ] **Day 9**: Shopify URL scraper + `streamObject` with Zod schema for structured SEO diagnostic cards
 - [ ] **Day 10-11**: Supabase `pgvector` setup + text chunking/embedding + RAG top-3 cosine similarity Q&A
 - [ ] **Day 12**: Upstash Redis IP rate-limiting + Sentry integration

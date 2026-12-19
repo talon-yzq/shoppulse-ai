@@ -188,6 +188,47 @@ export interface Dictionary {
     noCreditsWarning: string;
     genericError: string;
   };
+  seo: {
+    title: string;
+    description: string;
+    costBadge: string;
+    urlLabel: string;
+    urlPlaceholder: string;
+    storeContextLabel: string;
+    noStoreContext: string;
+    useStoreUrl: string;
+    runAudit: string;
+    auditing: string;
+    stop: string;
+    clear: string;
+    noCreditsWarning: string;
+    invalidUrlError: string;
+    genericError: string;
+    toastCompleted: string;
+    scoreLabel: string;
+    scoreExcellent: string;
+    scoreFair: string;
+    scorePoor: string;
+    pageTitleHeading: string;
+    metaDescriptionHeading: string;
+    currentLabel: string;
+    recommendedLabel: string;
+    reasonLabel: string;
+    copyBtn: string;
+    copiedToast: string;
+    keywordsHeading: string;
+    issuesHeading: string;
+    recommendationLabel: string;
+    conversionTipsHeading: string;
+    schemaFound: string;
+    schemaMissing: string;
+    imagesAltSummary: string;
+    severity: {
+      high: string;
+      medium: string;
+      low: string;
+    };
+  };
 }
 
 export const enDictionary: Dictionary = {
@@ -422,5 +463,49 @@ export const enDictionary: Dictionary = {
     noCreditsWarning:
       "You have 0 credits left. Top up your balance above to keep chatting.",
     genericError: "Failed to get AI response. Please try again.",
+  },
+  seo: {
+    title: "Shopify Product SEO Audit",
+    description:
+      "Paste any public product URL to scrape live HTML metadata and stream structured SEO diagnostic scorecards.",
+    costBadge: "2 credits / audit",
+    urlLabel: "Product URL",
+    urlPlaceholder: "https://your-store.com/products/product-handle",
+    storeContextLabel: "Brand context",
+    noStoreContext: "General e-commerce audit",
+    useStoreUrl: "Fill store URL",
+    runAudit: "Run SEO Audit",
+    auditing: "Scraping & streaming audit...",
+    stop: "Stop",
+    clear: "Clear",
+    noCreditsWarning:
+      "An SEO audit requires 2 credits. Top up your balance above to continue.",
+    invalidUrlError:
+      "Enter a valid public product URL (e.g. https://store.com/products/item).",
+    genericError: "Unable to complete the SEO diagnostic. Please try again.",
+    toastCompleted: "SEO diagnostic completed and saved to history.",
+    scoreLabel: "SEO Health Score",
+    scoreExcellent: "Strong",
+    scoreFair: "Needs Work",
+    scorePoor: "Critical",
+    pageTitleHeading: "Page Title",
+    metaDescriptionHeading: "Meta Description",
+    currentLabel: "Current",
+    recommendedLabel: "Recommended",
+    reasonLabel: "Why it works",
+    copyBtn: "Copy",
+    copiedToast: "Copied recommendation to clipboard",
+    keywordsHeading: "Keyword Opportunities",
+    issuesHeading: "Prioritized SEO Issues",
+    recommendationLabel: "Fix",
+    conversionTipsHeading: "Conversion Copy Tips",
+    schemaFound: "Product Schema",
+    schemaMissing: "No Product Schema",
+    imagesAltSummary: "missing alt",
+    severity: {
+      high: "High",
+      medium: "Medium",
+      low: "Low",
+    },
   },
 };

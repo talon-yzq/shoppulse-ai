@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  formatDiagnosticAsMarkdown,
+  SeoDiagnosticCards,
+  type ScrapedSignalsSummary,
+} from "@/app/dashboard/_components/seo-diagnostic-cards";
 import { useI18n } from "@/components/shared/i18n-provider";
 import { MarkdownContent } from "@/components/shared/markdown-content";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +36,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n";
+import {
+  seoDiagnosticSchema,
+  type SeoDiagnosticResult,
+} from "@/lib/validations/seo-diagnostic";
 import type { GenerationItem } from "@/types/dashboard";
 
 function formatUtcTimestamp(isoString: string, locale: Locale): string {
@@ -450,6 +459,138 @@ function GenerationDetailThread({
   );
 }
 
+function extractSeoDiagnostic(item: GenerationItem): {
+  diagnostic: SeoDiagnosticResult;
+  scraped: ScrapedSignalsSummary | null;
+} | null {
+  if (item.type !== "seo_diagnostic" || !item.result) {
+    return null;
+  }
+
+  const parsed = seoDiagnosticSchema.safeParse(item.result.diagnostic);
+  if (!parsed.success) {
+    return null;
+  }
+
+  const rawScraped = item.result.scraped;
+  let scraped: ScrapedSignalsSummary | null = null;
+  if (rawScraped && typeof rawScraped === "object") {
+    const candidate = rawScraped as Record<string, unknown>;
+    scraped = {
+      imageCount:
+        typeof candidate.imageCount === "number"
+          ? candidate.imageCount
+          : undefined,
+      imagesMissingAlt:
+        typeof candidate.imagesMissingAlt === "number"
+          ? candidate.imagesMissingAlt
+          : undefined,
+      hasProductSchema:
+        typeof candidate.hasProductSchema === "boolean"
+          ? candidate.hasProductSchema
+          : undefined,
+      scrapeMethod:
+        typeof candidate.scrapeMethod === "string"
+          ? candidate.scrapeMethod
+          : undefined,
+    };
+  }
+
+  return { diagnostic: parsed.data, scraped };
+}
+
+interface GenerationSeoDiagnosticDetailProps {
+  item: GenerationItem;
+  diagnostic: SeoDiagnosticResult;
+  scraped: ScrapedSignalsSummary | null;
+  onClose: () => void;
+}
+
+function GenerationSeoDiagnosticDetail({
+  item,
+  diagnostic,
+  scraped,
+  onClose,
+}: GenerationSeoDiagnosticDetailProps): ReactElement {
+  const { locale, t } = useI18n();
+  const savedStoreName = getStringField(item.result, "storeName");
+  const savedModel = getStringField(item.result, "model");
+
+  async function handleCopyReport(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(
+        formatDiagnosticAsMarkdown(diagnostic, item.sourceUrl),
+      );
+      toast.success(t.generations.copiedToast);
+    } catch {
+      toast.error(t.seo.genericError);
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{t.generations.types[item.type]}</Badge>
+          <Badge variant="outline">
+            {item.creditsUsed}{" "}
+            {item.creditsUsed === 1
+              ? t.common.creditSingular
+              : t.common.creditPlural}
+          </Badge>
+          {savedStoreName ? (
+            <Badge variant="outline">
+              {t.generations.storeLabel}: {savedStoreName}
+            </Badge>
+          ) : null}
+          {savedModel ? (
+            <Badge variant="outline">
+              {t.generations.modelLabel}: {savedModel}
+            </Badge>
+          ) : null}
+        </div>
+        <DialogTitle>{t.generations.detailTitle}</DialogTitle>
+        <DialogDescription className="flex flex-wrap items-center gap-2">
+          <span>{formatUtcTimestamp(item.createdAt, locale)} UTC</span>
+          {item.sourceUrl ? (
+            <>
+              <span>·</span>
+              <a
+                href={item.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1 text-primary hover:underline"
+              >
+                <span className="truncate">{item.sourceUrl}</span>
+                <ExternalLink className="size-3 shrink-0" />
+              </a>
+            </>
+          ) : null}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="max-h-[480px] min-w-0 overflow-x-hidden overflow-y-auto pr-1">
+        <SeoDiagnosticCards data={diagnostic} scraped={scraped} />
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void handleCopyReport()}
+        >
+          <Copy className="size-3.5" />
+          <span>{t.generations.copyResponse}</span>
+        </Button>
+        <Button type="button" size="sm" onClick={onClose}>
+          {t.common.close}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
 interface GenerationDetailDialogProps {
   item: GenerationItem | null;
   credits: number;
@@ -461,6 +602,8 @@ export function GenerationDetailDialog({
   credits,
   onClose,
 }: GenerationDetailDialogProps): ReactElement {
+  const extractedDiagnostic = item ? extractSeoDiagnostic(item) : null;
+
   return (
     <Dialog
       open={Boolean(item)}
@@ -470,14 +613,24 @@ export function GenerationDetailDialog({
         }
       }}
     >
-      <DialogContent className="overflow-hidden sm:max-w-2xl">
+      <DialogContent className="overflow-hidden sm:max-w-3xl">
         {item ? (
-          <GenerationDetailThread
-            key={item.id}
-            item={item}
-            credits={credits}
-            onClose={onClose}
-          />
+          extractedDiagnostic ? (
+            <GenerationSeoDiagnosticDetail
+              key={item.id}
+              item={item}
+              diagnostic={extractedDiagnostic.diagnostic}
+              scraped={extractedDiagnostic.scraped}
+              onClose={onClose}
+            />
+          ) : (
+            <GenerationDetailThread
+              key={item.id}
+              item={item}
+              credits={credits}
+              onClose={onClose}
+            />
+          )
         ) : null}
       </DialogContent>
     </Dialog>

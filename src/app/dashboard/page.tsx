@@ -12,6 +12,7 @@ import { BillingStatusToast } from "@/app/dashboard/_components/billing-status-t
 import { BuyCreditsDialog } from "@/app/dashboard/_components/buy-credits-dialog";
 import { CreditLedgerPanel } from "@/app/dashboard/_components/credit-ledger-panel";
 import { GenerationHistoryPanel } from "@/app/dashboard/_components/generation-history-panel";
+import { SeoDiagnosticPanel } from "@/app/dashboard/_components/seo-diagnostic-panel";
 import { SignOutButton } from "@/app/dashboard/_components/sign-out-button";
 import { StoreProfilesPanel } from "@/app/dashboard/_components/store-profiles-panel";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -213,6 +214,10 @@ async function DashboardOverview(): Promise<ReactElement> {
         aria-label={t.dashboard.managementAria}
         className="flex flex-col gap-6"
       >
+        <SeoDiagnosticPanel
+          storeProfiles={initialProfiles}
+          credits={user.credits}
+        />
         <AiChatPanel storeProfiles={initialProfiles} credits={user.credits} />
         <StoreProfilesPanel initialProfiles={initialProfiles} />
         <GenerationHistoryPanel

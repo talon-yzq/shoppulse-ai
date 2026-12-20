@@ -28,6 +28,9 @@ const serverEnvSchema = z.object({
   AI_API_KEY: optionalNonEmptyString,
   AI_BASE_URL: optionalNonEmptyString,
   AI_MODEL: optionalNonEmptyString,
+  EMBEDDING_API_KEY: optionalNonEmptyString,
+  EMBEDDING_BASE_URL: optionalNonEmptyString,
+  EMBEDDING_MODEL: optionalNonEmptyString,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -46,6 +49,9 @@ function parseServerEnv(): ServerEnv {
     AI_API_KEY: process.env.AI_API_KEY,
     AI_BASE_URL: process.env.AI_BASE_URL,
     AI_MODEL: process.env.AI_MODEL,
+    EMBEDDING_API_KEY: process.env.EMBEDDING_API_KEY,
+    EMBEDDING_BASE_URL: process.env.EMBEDDING_BASE_URL,
+    EMBEDDING_MODEL: process.env.EMBEDDING_MODEL,
   });
 
   if (!parsed.success) {

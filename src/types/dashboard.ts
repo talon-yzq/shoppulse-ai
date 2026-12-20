@@ -1,3 +1,4 @@
+import type { KnowledgeCategoryOption } from "@/lib/validations/knowledge";
 import type { BrandToneOption } from "@/lib/validations/store-profile";
 
 export interface StoreProfileItem {
@@ -39,4 +40,16 @@ export interface CreditTransactionItem {
   packId: string | null;
   description: string;
   createdAt: string;
+}
+
+export interface KnowledgeDocumentItem {
+  id: string;
+  title: string;
+  category: KnowledgeCategoryOption;
+  storeProfileId: string | null;
+  storeName: string | null;
+  chunkCount: number;
+  contentPreview: string;
+  createdAt: string;
+  pending?: boolean;
 }

@@ -12,6 +12,7 @@ import { BillingStatusToast } from "@/app/dashboard/_components/billing-status-t
 import { BuyCreditsDialog } from "@/app/dashboard/_components/buy-credits-dialog";
 import { CreditLedgerPanel } from "@/app/dashboard/_components/credit-ledger-panel";
 import { GenerationHistoryPanel } from "@/app/dashboard/_components/generation-history-panel";
+import { KnowledgeBasePanel } from "@/app/dashboard/_components/knowledge-base-panel";
 import { SeoDiagnosticPanel } from "@/app/dashboard/_components/seo-diagnostic-panel";
 import { SignOutButton } from "@/app/dashboard/_components/sign-out-button";
 import { StoreProfilesPanel } from "@/app/dashboard/_components/store-profiles-panel";
@@ -27,12 +28,18 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/db";
-import { creditTransactions, generations, storeProfiles } from "@/db/schema";
+import {
+  creditTransactions,
+  generations,
+  knowledgeDocuments,
+  storeProfiles,
+} from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getServerI18n } from "@/lib/i18n/server";
 import type {
   CreditTransactionItem,
   GenerationItem,
+  KnowledgeDocumentItem,
   StoreProfileItem,
 } from "@/types/dashboard";
 
@@ -54,32 +61,73 @@ async function DashboardOverview(): Promise<ReactElement> {
     redirect("/login");
   }
 
-  const [profileRows, generationRows, transactionRows, transactionCountRows] =
-    await Promise.all([
-      db
-        .select()
-        .from(storeProfiles)
-        .where(eq(storeProfiles.userId, user.id))
-        .orderBy(desc(storeProfiles.updatedAt)),
-      db
-        .select()
-        .from(generations)
-        .where(eq(generations.userId, user.id))
-        .orderBy(desc(generations.createdAt))
-        .limit(20),
-      db
-        .select()
-        .from(creditTransactions)
-        .where(eq(creditTransactions.userId, user.id))
-        .orderBy(desc(creditTransactions.createdAt))
-        .limit(5),
-      db
-        .select({ total: count() })
-        .from(creditTransactions)
-        .where(eq(creditTransactions.userId, user.id)),
-    ]);
+  const [
+    profileRows,
+    generationRows,
+    generationCountRows,
+    transactionRows,
+    transactionCountRows,
+    documentRows,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(storeProfiles)
+      .where(eq(storeProfiles.userId, user.id))
+      .orderBy(desc(storeProfiles.updatedAt)),
+    db
+      .select()
+      .from(generations)
+      .where(eq(generations.userId, user.id))
+      .orderBy(desc(generations.createdAt))
+      .limit(5),
+    db
+      .select({ total: count() })
+      .from(generations)
+      .where(eq(generations.userId, user.id)),
+    db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.userId, user.id))
+      .orderBy(desc(creditTransactions.createdAt))
+      .limit(5),
+    db
+      .select({ total: count() })
+      .from(creditTransactions)
+      .where(eq(creditTransactions.userId, user.id)),
+    db
+      .select({
+        id: knowledgeDocuments.id,
+        title: knowledgeDocuments.title,
+        category: knowledgeDocuments.category,
+        storeProfileId: knowledgeDocuments.storeProfileId,
+        storeName: storeProfiles.name,
+        chunkCount: knowledgeDocuments.chunkCount,
+        content: knowledgeDocuments.content,
+        createdAt: knowledgeDocuments.createdAt,
+      })
+      .from(knowledgeDocuments)
+      .leftJoin(
+        storeProfiles,
+        eq(knowledgeDocuments.storeProfileId, storeProfiles.id),
+      )
+      .where(eq(knowledgeDocuments.userId, user.id))
+      .orderBy(desc(knowledgeDocuments.createdAt))
+      .limit(24),
+  ]);
 
+  const totalGenerations = generationCountRows[0]?.total ?? 0;
   const totalTransactions = transactionCountRows[0]?.total ?? 0;
+
+  const initialDocuments: KnowledgeDocumentItem[] = documentRows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    storeProfileId: row.storeProfileId,
+    storeName: row.storeName,
+    chunkCount: row.chunkCount,
+    contentPreview: row.content.slice(0, 160),
+    createdAt: row.createdAt.toISOString(),
+  }));
 
   const initialProfiles: StoreProfileItem[] = profileRows.map((row) => ({
     id: row.id,
@@ -201,7 +249,7 @@ async function DashboardOverview(): Promise<ReactElement> {
               {t.dashboard.metrics.generationHistory}
             </CardDescription>
             <CardTitle className="text-2xl font-semibold">
-              {initialGenerations.length}
+              {totalGenerations}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
@@ -218,10 +266,16 @@ async function DashboardOverview(): Promise<ReactElement> {
           storeProfiles={initialProfiles}
           credits={user.credits}
         />
+        <KnowledgeBasePanel
+          initialDocuments={initialDocuments}
+          storeProfiles={initialProfiles}
+          credits={user.credits}
+        />
         <AiChatPanel storeProfiles={initialProfiles} credits={user.credits} />
         <StoreProfilesPanel initialProfiles={initialProfiles} />
         <GenerationHistoryPanel
           initialGenerations={initialGenerations}
+          totalGenerations={totalGenerations}
           credits={user.credits}
         />
         <CreditLedgerPanel

@@ -1,8 +1,10 @@
 "use client";
 
 import type { FormEvent, ReactElement } from "react";
-import { useOptimistic, useState, useTransition } from "react";
+import { useCallback, useOptimistic, useState, useTransition } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Eye,
   History,
@@ -16,6 +18,8 @@ import { toast } from "sonner";
 import {
   createGenerationDraftAction,
   deleteGenerationAction,
+  getGenerationsAction,
+  type GenerationHistoryFilter,
 } from "@/actions/generations";
 import { GenerationDetailDialog } from "@/app/dashboard/_components/generation-detail-dialog";
 import { useI18n } from "@/components/shared/i18n-provider";
@@ -30,9 +34,19 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Locale } from "@/lib/i18n";
 import { createGenerationNoteSchema } from "@/lib/validations/store-profile";
 import type { GenerationItem } from "@/types/dashboard";
+
+const PAGE_SIZE = 5;
+
+const HISTORY_FILTERS: readonly GenerationHistoryFilter[] = [
+  "all",
+  "seo_diagnostic",
+  "rag_qa",
+  "chat",
+];
 
 type OptimisticGenerationAction =
   | { type: "add"; item: GenerationItem }
@@ -44,7 +58,7 @@ function generationsReducer(
 ): GenerationItem[] {
   switch (action.type) {
     case "add":
-      return [action.item, ...state];
+      return [action.item, ...state].slice(0, PAGE_SIZE);
     case "delete":
       return state.filter((item) => item.id !== action.id);
   }
@@ -66,11 +80,13 @@ function formatUtcTimestamp(isoString: string, locale: Locale): string {
 
 interface GenerationHistoryPanelProps {
   initialGenerations: GenerationItem[];
+  totalGenerations: number;
   credits: number;
 }
 
 export function GenerationHistoryPanel({
   initialGenerations,
+  totalGenerations,
   credits,
 }: GenerationHistoryPanelProps): ReactElement {
   const { locale, t } = useI18n();
@@ -79,17 +95,72 @@ export function GenerationHistoryPanel({
   const [prompt, setPrompt] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+
+  const [activeFilter, setActiveFilter] =
+    useState<GenerationHistoryFilter>("all");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [remoteItems, setRemoteItems] = useState<GenerationItem[] | null>(null);
+  const [remoteTotal, setRemoteTotal] = useState<number | null>(null);
+
+  const [, startMutationTransition] = useTransition();
+  const [isLoadingPage, startPageTransition] = useTransition();
+
+  const isDefaultFirstPage = activeFilter === "all" && currentPage === 1;
+  const baseItems = isDefaultFirstPage
+    ? initialGenerations.slice(0, PAGE_SIZE)
+    : (remoteItems ?? []);
+  const activeTotal = isDefaultFirstPage
+    ? totalGenerations
+    : (remoteTotal ?? 0);
+  const totalPages = Math.max(1, Math.ceil(activeTotal / PAGE_SIZE));
+
   const [optimisticGenerations, applyOptimistic] = useOptimistic<
     GenerationItem[],
     OptimisticGenerationAction
-  >(initialGenerations, generationsReducer);
+  >(baseItems, generationsReducer);
 
   const selectedItem =
     selectedItemId !== null
       ? (optimisticGenerations.find((entry) => entry.id === selectedItemId) ??
         null)
       : null;
+
+  const fetchPage = useCallback(
+    (filter: GenerationHistoryFilter, page: number) => {
+      setActiveFilter(filter);
+      setCurrentPage(page);
+
+      if (filter === "all" && page === 1) {
+        setRemoteItems(null);
+        setRemoteTotal(null);
+        return;
+      }
+
+      startPageTransition(async () => {
+        const result = await getGenerationsAction({
+          filter,
+          page,
+          pageSize: PAGE_SIZE,
+        });
+
+        if (!result.success) {
+          toast.error(result.error);
+          return;
+        }
+
+        setRemoteItems(result.data.items);
+        setRemoteTotal(result.data.total);
+      });
+    },
+    [],
+  );
+
+  function getFilterLabel(filter: GenerationHistoryFilter): string {
+    if (filter === "all") {
+      return t.generations.filterAll;
+    }
+    return t.generations.types[filter];
+  }
 
   function handleSaveDraft(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -112,8 +183,16 @@ export function GenerationHistoryPanel({
     setPrompt("");
     setShowDraftForm(false);
 
+    // Jump back to page 1 of All so the newly created draft appears immediately.
+    if (!isDefaultFirstPage) {
+      setActiveFilter("all");
+      setCurrentPage(1);
+      setRemoteItems(null);
+      setRemoteTotal(null);
+    }
+
     const tempId = `optimistic-gen-${crypto.randomUUID()}`;
-    startTransition(async () => {
+    startMutationTransition(async () => {
       applyOptimistic({
         type: "add",
         item: {
@@ -150,7 +229,7 @@ export function GenerationHistoryPanel({
       setSelectedItemId(null);
     }
 
-    startTransition(async () => {
+    startMutationTransition(async () => {
       applyOptimistic({ type: "delete", id: item.id });
 
       const result = await deleteGenerationAction(item.id);
@@ -161,6 +240,13 @@ export function GenerationHistoryPanel({
       }
 
       toast.success(t.generations.toastDeleted);
+
+      if (!isDefaultFirstPage) {
+        const nextTotal = Math.max(0, activeTotal - 1);
+        const nextMaxPage = Math.max(1, Math.ceil(nextTotal / PAGE_SIZE));
+        const targetPage = Math.min(currentPage, nextMaxPage);
+        fetchPage(activeFilter, targetPage);
+      }
     });
   }
 
@@ -173,7 +259,12 @@ export function GenerationHistoryPanel({
               <History className="size-4" />
             </div>
             <div className="flex flex-col gap-0.5">
-              <CardTitle>{t.generations.title}</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle>{t.generations.title}</CardTitle>
+                <Badge variant="secondary">
+                  {activeTotal} {t.generations.totalRecordsLabel}
+                </Badge>
+              </div>
               <CardDescription>{t.generations.description}</CardDescription>
             </div>
           </div>
@@ -194,7 +285,7 @@ export function GenerationHistoryPanel({
           </CardAction>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-4 pt-1">
+        <CardContent className="flex flex-col gap-4 pt-4">
           {showDraftForm ? (
             <form
               onSubmit={handleSaveDraft}
@@ -234,7 +325,37 @@ export function GenerationHistoryPanel({
             </form>
           ) : null}
 
-          {optimisticGenerations.length === 0 ? (
+          {totalGenerations > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {HISTORY_FILTERS.map((filter) => (
+                  <Button
+                    key={filter}
+                    type="button"
+                    size="xs"
+                    variant={activeFilter === filter ? "default" : "outline"}
+                    disabled={isLoadingPage}
+                    onClick={() => fetchPage(filter, 1)}
+                  >
+                    {getFilterLabel(filter)}
+                  </Button>
+                ))}
+              </div>
+              {totalPages > 1 ? (
+                <span className="text-xs text-muted-foreground">
+                  {currentPage} / {totalPages}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          {isLoadingPage ? (
+            <div className="flex flex-col gap-2.5">
+              <Skeleton className="h-16 w-full rounded-lg" />
+              <Skeleton className="h-16 w-full rounded-lg" />
+              <Skeleton className="h-16 w-full rounded-lg" />
+            </div>
+          ) : optimisticGenerations.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-10 text-center">
               <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <History className="size-5" />
@@ -328,6 +449,36 @@ export function GenerationHistoryPanel({
               ))}
             </div>
           )}
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage <= 1 || isLoadingPage}
+                onClick={() => fetchPage(activeFilter, currentPage - 1)}
+              >
+                <ChevronLeft className="size-4" />
+                <span>{t.generations.prevPage}</span>
+              </Button>
+
+              <span className="text-xs text-muted-foreground">
+                {currentPage} / {totalPages}
+              </span>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage >= totalPages || isLoadingPage}
+                onClick={() => fetchPage(activeFilter, currentPage + 1)}
+              >
+                <span>{t.generations.nextPage}</span>
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

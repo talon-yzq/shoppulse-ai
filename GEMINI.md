@@ -105,8 +105,8 @@ Update `[ ]` to `[x]` when a milestone is completed and verified.
 
 ### Phase 2: AI Engineering & RAG (Week 2)
 - [x] **Day 8**: Vercel AI SDK streaming chat (`useChat`)
-- [ ] **Day 9**: Shopify URL scraper + `streamObject` with Zod schema for structured SEO diagnostic cards
-- [ ] **Day 10-11**: Supabase `pgvector` setup + text chunking/embedding + RAG top-3 cosine similarity Q&A
+- [x] **Day 9**: Shopify URL scraper + `streamObject` with Zod schema for structured SEO diagnostic cards
+- [x] **Day 10-11**: Supabase `pgvector` setup + text chunking/embedding + RAG top-3 cosine similarity Q&A
 - [ ] **Day 12**: Upstash Redis IP rate-limiting + Sentry integration
 - [ ] **Day 13-14**: Vercel production deployment & verification
 

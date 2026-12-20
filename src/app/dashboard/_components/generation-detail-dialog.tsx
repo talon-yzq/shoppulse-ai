@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { RagCitationsList } from "@/app/dashboard/_components/rag-citations-list";
 import {
   formatDiagnosticAsMarkdown,
   SeoDiagnosticCards,
@@ -36,6 +37,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n";
+import {
+  ragCitationSchema,
+  type RagCitation,
+} from "@/lib/validations/knowledge";
 import {
   seoDiagnosticSchema,
   type SeoDiagnosticResult,
@@ -591,6 +596,142 @@ function GenerationSeoDiagnosticDetail({
   );
 }
 
+function extractRagQaDetail(item: GenerationItem): {
+  reply: string;
+  citations: RagCitation[];
+  matchedCount: number;
+} | null {
+  if (item.type !== "rag_qa" || !item.result) {
+    return null;
+  }
+
+  const reply = getStringField(item.result, "reply");
+  if (!reply) {
+    return null;
+  }
+
+  const parsedCitations = ragCitationSchema
+    .array()
+    .safeParse(item.result.citations);
+  const citations = parsedCitations.success ? parsedCitations.data : [];
+  const matchedCount =
+    typeof item.result.matchedCount === "number"
+      ? item.result.matchedCount
+      : citations.length;
+
+  return { reply, citations, matchedCount };
+}
+
+interface GenerationRagDetailProps {
+  item: GenerationItem;
+  reply: string;
+  citations: RagCitation[];
+  matchedCount: number;
+  onClose: () => void;
+}
+
+function GenerationRagDetail({
+  item,
+  reply,
+  citations,
+  matchedCount,
+  onClose,
+}: GenerationRagDetailProps): ReactElement {
+  const { locale, t } = useI18n();
+  const savedStoreName = getStringField(item.result, "storeName");
+  const savedModel = getStringField(item.result, "model");
+
+  async function handleCopyRag(): Promise<void> {
+    const sourceLines = citations.map(
+      (c) =>
+        `[${c.index}] ${c.documentTitle} (${Math.round(c.similarity * 100)}%)\n${c.content}`,
+    );
+    const formatted = [
+      `${t.generations.promptLabel}:\n${item.prompt}`,
+      `${t.generations.responseLabel}:\n${reply}`,
+      sourceLines.length > 0
+        ? `${t.rag.citationsHeading}:\n${sourceLines.join("\n\n")}`
+        : "",
+    ]
+      .filter((section) => section.length > 0)
+      .join("\n\n---\n\n");
+
+    try {
+      await navigator.clipboard.writeText(formatted);
+      toast.success(t.generations.copiedToast);
+    } catch {
+      toast.error(t.rag.genericError);
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{t.generations.types[item.type]}</Badge>
+          <Badge variant="outline">
+            {item.creditsUsed}{" "}
+            {item.creditsUsed === 1
+              ? t.common.creditSingular
+              : t.common.creditPlural}
+          </Badge>
+          {savedStoreName ? (
+            <Badge variant="outline">
+              {t.generations.storeLabel}: {savedStoreName}
+            </Badge>
+          ) : null}
+          {savedModel ? (
+            <Badge variant="outline">
+              {t.generations.modelLabel}: {savedModel}
+            </Badge>
+          ) : null}
+        </div>
+        <DialogTitle>{t.generations.detailTitle}</DialogTitle>
+        <DialogDescription>
+          {formatUtcTimestamp(item.createdAt, locale)} UTC
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="flex max-h-[460px] min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-1">
+        <div className="rounded-lg border border-border bg-muted/40 p-3">
+          <div className="mb-1 text-[11px] font-medium text-muted-foreground">
+            {t.generations.promptLabel}
+          </div>
+          <p className="text-sm leading-6 break-words text-foreground">
+            {item.prompt}
+          </p>
+        </div>
+
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-4">
+          <div className="mb-2 text-[11px] font-medium text-muted-foreground">
+            {t.generations.responseLabel}
+          </div>
+          <MarkdownContent content={reply} />
+          <RagCitationsList
+            citations={citations}
+            matchedCount={matchedCount}
+          />
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void handleCopyRag()}
+        >
+          <Copy className="size-3.5" />
+          <span>{t.generations.copyResponse}</span>
+        </Button>
+        <Button type="button" size="sm" onClick={onClose}>
+          {t.common.close}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
 interface GenerationDetailDialogProps {
   item: GenerationItem | null;
   credits: number;
@@ -603,6 +744,7 @@ export function GenerationDetailDialog({
   onClose,
 }: GenerationDetailDialogProps): ReactElement {
   const extractedDiagnostic = item ? extractSeoDiagnostic(item) : null;
+  const extractedRag = item ? extractRagQaDetail(item) : null;
 
   return (
     <Dialog
@@ -621,6 +763,15 @@ export function GenerationDetailDialog({
               item={item}
               diagnostic={extractedDiagnostic.diagnostic}
               scraped={extractedDiagnostic.scraped}
+              onClose={onClose}
+            />
+          ) : extractedRag ? (
+            <GenerationRagDetail
+              key={item.id}
+              item={item}
+              reply={extractedRag.reply}
+              citations={extractedRag.citations}
+              matchedCount={extractedRag.matchedCount}
               onClose={onClose}
             />
           ) : (

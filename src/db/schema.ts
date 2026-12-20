@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
 
 export const generationTypeEnum = pgEnum("generation_type", [
@@ -31,6 +32,11 @@ export const creditTransactionTypeEnum = pgEnum("credit_transaction_type", [
   "signup_bonus",
   "refund",
 ]);
+
+export const knowledgeDocumentCategoryEnum = pgEnum(
+  "knowledge_document_category",
+  ["shipping", "returns", "product", "faq"],
+);
 
 export const users = pgTable("users", {
   id: text("id")
@@ -191,12 +197,75 @@ export const creditTransactions = pgTable(
   ],
 );
 
+export const knowledgeDocuments = pgTable(
+  "knowledge_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    storeProfileId: uuid("store_profile_id").references(() => storeProfiles.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    category: knowledgeDocumentCategoryEnum("category")
+      .notNull()
+      .default("faq"),
+    content: text("content").notNull(),
+    chunkCount: integer("chunk_count").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index("knowledge_documents_user_id_idx").on(table.userId),
+    index("knowledge_documents_user_created_at_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    index("knowledge_documents_store_profile_idx").on(table.storeProfileId),
+  ],
+);
+
+export const documentChunks = pgTable(
+  "document_chunks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => knowledgeDocuments.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    embedding: vector("embedding", { dimensions: 1024 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("document_chunks_document_id_idx").on(table.documentId),
+    index("document_chunks_user_id_idx").on(table.userId),
+    index("document_chunks_embedding_idx").using(
+      "hnsw",
+      table.embedding.op("vector_cosine_ops"),
+    ),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
   sessions: many(sessions),
   storeProfiles: many(storeProfiles),
   generations: many(generations),
   creditTransactions: many(creditTransactions),
+  knowledgeDocuments: many(knowledgeDocuments),
+  documentChunks: many(documentChunks),
 }));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
@@ -237,6 +306,35 @@ export const creditTransactionsRelations = relations(
   }),
 );
 
+export const knowledgeDocumentsRelations = relations(
+  knowledgeDocuments,
+  ({ one, many }) => ({
+    user: one(users, {
+      fields: [knowledgeDocuments.userId],
+      references: [users.id],
+    }),
+    storeProfile: one(storeProfiles, {
+      fields: [knowledgeDocuments.storeProfileId],
+      references: [storeProfiles.id],
+    }),
+    chunks: many(documentChunks),
+  }),
+);
+
+export const documentChunksRelations = relations(
+  documentChunks,
+  ({ one }) => ({
+    document: one(knowledgeDocuments, {
+      fields: [documentChunks.documentId],
+      references: [knowledgeDocuments.id],
+    }),
+    user: one(users, {
+      fields: [documentChunks.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
@@ -255,3 +353,11 @@ export type CreditTransaction = typeof creditTransactions.$inferSelect;
 export type NewCreditTransaction = typeof creditTransactions.$inferInsert;
 export type CreditTransactionType =
   (typeof creditTransactionTypeEnum.enumValues)[number];
+
+export type KnowledgeDocument = typeof knowledgeDocuments.$inferSelect;
+export type NewKnowledgeDocument = typeof knowledgeDocuments.$inferInsert;
+export type KnowledgeDocumentCategory =
+  (typeof knowledgeDocumentCategoryEnum.enumValues)[number];
+
+export type DocumentChunk = typeof documentChunks.$inferSelect;
+export type NewDocumentChunk = typeof documentChunks.$inferInsert;

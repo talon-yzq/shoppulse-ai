@@ -132,6 +132,10 @@ export interface Dictionary {
     copyResponse: string;
     copiedToast: string;
     followUpPlaceholder: string;
+    filterAll: string;
+    prevPage: string;
+    nextPage: string;
+    totalRecordsLabel: string;
   };
   billing: {
     buyCredits: string;
@@ -228,6 +232,58 @@ export interface Dictionary {
       medium: string;
       low: string;
     };
+  };
+  rag: {
+    title: string;
+    description: string;
+    costBadge: string;
+    freeIndexingBadge: string;
+    documentsTitle: string;
+    addDocument: string;
+    importSamples: string;
+    importingSamples: string;
+    emptyDocsTitle: string;
+    emptyDocsDescription: string;
+    chunksUnit: string;
+    deleteDocAria: string;
+    storeScopeLabel: string;
+    allStoresOption: string;
+    dialogTitle: string;
+    dialogDescription: string;
+    uploadFileBtn: string;
+    fileTooLargeError: string;
+    fieldTitle: string;
+    fieldTitlePlaceholder: string;
+    fieldCategory: string;
+    fieldStore: string;
+    fieldContent: string;
+    fieldContentPlaceholder: string;
+    indexing: string;
+    saveAndIndex: string;
+    toastIndexed: string;
+    toastSeeded: string;
+    toastDeleted: string;
+    categories: {
+      shipping: string;
+      returns: string;
+      product: string;
+      faq: string;
+    };
+    qaTitle: string;
+    qaEmptyTitle: string;
+    qaEmptyDescription: string;
+    qaNeedsDocsHint: string;
+    starterQuestions: [string, string, string];
+    inputPlaceholder: string;
+    ask: string;
+    stop: string;
+    clearQa: string;
+    searching: string;
+    citationsHeading: string;
+    noCitationsMatched: string;
+    similarityLabel: string;
+    noCreditsWarning: string;
+    genericError: string;
   };
 }
 
@@ -385,6 +441,10 @@ export const enDictionary: Dictionary = {
     copiedToast: "Copied to clipboard",
     followUpPlaceholder:
       "Ask a follow-up question in this thread... (Enter to send, 1 credit)",
+    filterAll: "All",
+    prevPage: "Previous",
+    nextPage: "Next",
+    totalRecordsLabel: "records",
   },
   billing: {
     buyCredits: "Buy Credits",
@@ -507,5 +567,70 @@ export const enDictionary: Dictionary = {
       medium: "Medium",
       low: "Low",
     },
+  },
+  rag: {
+    title: "RAG Customer Support Knowledge Base",
+    description:
+      "Index store shipping, returns, and product docs into Supabase pgvector and stream citation-backed support answers.",
+    costBadge: "1 credit / Q&A",
+    freeIndexingBadge: "Free indexing",
+    documentsTitle: "Indexed Policy Documents",
+    addDocument: "Add Document",
+    importSamples: "Import Sample Policies",
+    importingSamples: "Indexing samples...",
+    emptyDocsTitle: "No knowledge documents indexed yet",
+    emptyDocsDescription:
+      "Upload or paste your shipping, return, or product care docs — or import 3 sample policies in one click to test pgvector retrieval.",
+    chunksUnit: "chunks",
+    deleteDocAria: "Delete knowledge document",
+    storeScopeLabel: "Store scope",
+    allStoresOption: "All store docs",
+    dialogTitle: "Add knowledge document",
+    dialogDescription:
+      "Text is split into overlapping chunks and embedded with BAAI/bge-m3 (1024-dim) into Supabase pgvector.",
+    uploadFileBtn: "Load .txt / .md",
+    fileTooLargeError: "File exceeds the 30,000-character limit.",
+    fieldTitle: "Document title",
+    fieldTitlePlaceholder: "e.g. Global Shipping & Delivery Policy",
+    fieldCategory: "Category",
+    fieldStore: "Store scope (optional)",
+    fieldContent: "Policy or product content",
+    fieldContentPlaceholder:
+      "Paste shipping rates, return windows, warranty terms, or sizing details...",
+    indexing: "Embedding & indexing...",
+    saveAndIndex: "Index into pgvector",
+    toastIndexed: "Document chunked & indexed into pgvector",
+    toastSeeded: "Imported 3 sample store policies",
+    toastDeleted: "Deleted document and its vector chunks",
+    categories: {
+      shipping: "Shipping",
+      returns: "Returns",
+      product: "Product Guide",
+      faq: "General FAQ",
+    },
+    qaTitle: "Grounded Support Q&A (Top-3 Cosine Retrieval)",
+    qaEmptyTitle: "Test a customer support question",
+    qaEmptyDescription:
+      "Answers are strictly grounded in your indexed pgvector chunks with source citations and similarity scores.",
+    qaNeedsDocsHint:
+      "Add or import at least one policy document above before asking a question.",
+    starterQuestions: [
+      "How much do I need to spend for free shipping, and how fast is express delivery?",
+      "Can I return an opened item after 20 days, and who pays return shipping?",
+      "Do you accept Bitcoin or cryptocurrency payments?",
+    ],
+    inputPlaceholder:
+      "Ask a customer support question based on your store policies... (Enter to send)",
+    ask: "Ask RAG",
+    stop: "Stop",
+    clearQa: "Clear",
+    searching: "Retrieving Top-3 vectors & streaming...",
+    citationsHeading: "Retrieved Sources",
+    noCitationsMatched:
+      "No policy chunks matched above the similarity threshold (anti-hallucination guard active).",
+    similarityLabel: "match",
+    noCreditsWarning:
+      "You have 0 credits left. Top up your balance above to run RAG queries.",
+    genericError: "RAG query failed. Please try again.",
   },
 };

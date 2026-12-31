@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -21,6 +22,12 @@ import {
   isEmbeddingConfigured,
   searchKnowledgeChunks,
 } from "@/lib/rag";
+import {
+  buildRateLimitHeaders,
+  checkRateLimit,
+  createRateLimitErrorResponse,
+  getClientIp,
+} from "@/lib/ratelimit";
 import {
   RAG_QA_CREDIT_COST,
   type RagCitation,
@@ -61,6 +68,15 @@ function extractLatestUserQuestion(messages: UIMessage[]): string {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
+  const clientIp = getClientIp(request);
+  const ipLimit = await checkRateLimit({
+    tier: "ip_burst",
+    identifier: `ip:${clientIp}`,
+  });
+  if (!ipLimit.allowed) {
+    return createRateLimitErrorResponse(ipLimit);
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -106,6 +122,14 @@ export async function POST(request: NextRequest): Promise<Response> {
       { error: "Question cannot be empty." },
       { status: 400 },
     );
+  }
+
+  const userLimit = await checkRateLimit({
+    tier: "rag_qa",
+    identifier: `user:${user.id}`,
+  });
+  if (!userLimit.allowed) {
+    return createRateLimitErrorResponse(userLimit, locale);
   }
 
   const [chunkCountRow] = await db
@@ -235,6 +259,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     };
 
     return result.toUIMessageStreamResponse({
+      headers: buildRateLimitHeaders(userLimit),
       messageMetadata: ({ part }) => {
         if (part.type === "start") {
           return responseMetadata;
@@ -243,11 +268,17 @@ export async function POST(request: NextRequest): Promise<Response> {
       },
       onError: (streamError) => {
         console.error("[api/rag] Stream error:", streamError);
+        Sentry.captureException(streamError, {
+          tags: { route: "/api/rag", stage: "stream" },
+        });
         return "RAG response interrupted. Please try again.";
       },
     });
   } catch (error: unknown) {
     console.error("[api/rag] Failed to initialize RAG stream:", error);
+    Sentry.captureException(error, {
+      tags: { route: "/api/rag", stage: "init" },
+    });
     await refundUserCredits({
       userId: user.id,
       amount: RAG_QA_CREDIT_COST,

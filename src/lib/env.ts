@@ -31,6 +31,10 @@ const serverEnvSchema = z.object({
   EMBEDDING_API_KEY: optionalNonEmptyString,
   EMBEDDING_BASE_URL: optionalNonEmptyString,
   EMBEDDING_MODEL: optionalNonEmptyString,
+  UPSTASH_REDIS_REST_URL: optionalNonEmptyString,
+  UPSTASH_REDIS_REST_TOKEN: optionalNonEmptyString,
+  SENTRY_DSN: optionalNonEmptyString,
+  NEXT_PUBLIC_SENTRY_DSN: optionalNonEmptyString,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -52,6 +56,10 @@ function parseServerEnv(): ServerEnv {
     EMBEDDING_API_KEY: process.env.EMBEDDING_API_KEY,
     EMBEDDING_BASE_URL: process.env.EMBEDDING_BASE_URL,
     EMBEDDING_MODEL: process.env.EMBEDDING_MODEL,
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+    SENTRY_DSN: process.env.SENTRY_DSN,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   });
 
   if (!parsed.success) {

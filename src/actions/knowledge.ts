@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import * as Sentry from "@sentry/nextjs";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -17,6 +18,7 @@ import {
   embedTexts,
   isEmbeddingConfigured,
 } from "@/lib/rag";
+import { checkRateLimit } from "@/lib/ratelimit";
 import {
   createKnowledgeDocumentSchema,
   type CreateKnowledgeDocumentInput,
@@ -172,6 +174,17 @@ export async function createKnowledgeDocumentAction(
     };
   }
 
+  const rateLimit = await checkRateLimit({
+    tier: "knowledge_write",
+    identifier: `user:${user.id}`,
+  });
+  if (!rateLimit.allowed) {
+    return {
+      success: false,
+      error: `Too many indexing requests. Please wait ${rateLimit.retryAfterSeconds}s and try again.`,
+    };
+  }
+
   const parsed = createKnowledgeDocumentSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -215,6 +228,9 @@ export async function createKnowledgeDocumentAction(
     return { success: true, data: item };
   } catch (error: unknown) {
     console.error("[actions/knowledge] Failed to index document:", error);
+    Sentry.captureException(error, {
+      tags: { action: "createKnowledgeDocumentAction" },
+    });
     return {
       success: false,
       error:
@@ -240,6 +256,17 @@ export async function seedSamplePoliciesAction(input: {
       success: false,
       error:
         "Embedding API is not configured. Add EMBEDDING_API_KEY to .env.local.",
+    };
+  }
+
+  const rateLimit = await checkRateLimit({
+    tier: "knowledge_write",
+    identifier: `user:${user.id}`,
+  });
+  if (!rateLimit.allowed) {
+    return {
+      success: false,
+      error: `Too many indexing requests. Please wait ${rateLimit.retryAfterSeconds}s and try again.`,
     };
   }
 

@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -16,6 +17,12 @@ import {
 import { getCurrentUser } from "@/lib/auth";
 import { deductUserCredits, refundUserCredits } from "@/lib/credits";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/config";
+import {
+  buildRateLimitHeaders,
+  checkRateLimit,
+  createRateLimitErrorResponse,
+  getClientIp,
+} from "@/lib/ratelimit";
 
 export const maxDuration = 60;
 
@@ -93,6 +100,15 @@ function extractFirstUserPrompt(messages: UIMessage[]): string {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
+  const clientIp = getClientIp(request);
+  const ipLimit = await checkRateLimit({
+    tier: "ip_burst",
+    identifier: `ip:${clientIp}`,
+  });
+  if (!ipLimit.allowed) {
+    return createRateLimitErrorResponse(ipLimit);
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -139,6 +155,14 @@ export async function POST(request: NextRequest): Promise<Response> {
       { error: "Message cannot be empty." },
       { status: 400 },
     );
+  }
+
+  const userLimit = await checkRateLimit({
+    tier: "ai_chat",
+    identifier: `user:${user.id}`,
+  });
+  if (!userLimit.allowed) {
+    return createRateLimitErrorResponse(userLimit, locale);
   }
 
   let selectedStore: StoreProfile | null = null;
@@ -264,13 +288,20 @@ export async function POST(request: NextRequest): Promise<Response> {
     });
 
     return result.toUIMessageStreamResponse({
+      headers: buildRateLimitHeaders(userLimit),
       onError: (streamError) => {
         console.error("[api/chat] Stream error:", streamError);
+        Sentry.captureException(streamError, {
+          tags: { route: "/api/chat", stage: "stream" },
+        });
         return "AI response interrupted. Please try again.";
       },
     });
   } catch (error: unknown) {
     console.error("[api/chat] Failed to initialize AI stream:", error);
+    Sentry.captureException(error, {
+      tags: { route: "/api/chat", stage: "init" },
+    });
     await refundUserCredits({
       userId: user.id,
       amount: AI_CHAT_CREDIT_COST,

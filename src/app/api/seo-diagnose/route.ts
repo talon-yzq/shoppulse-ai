@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { Output, streamText } from "ai";
 import { and, eq } from "drizzle-orm";
 
@@ -14,6 +15,12 @@ import {
 import { getCurrentUser } from "@/lib/auth";
 import { deductUserCredits, refundUserCredits } from "@/lib/credits";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  buildRateLimitHeaders,
+  checkRateLimit,
+  createRateLimitErrorResponse,
+  getClientIp,
+} from "@/lib/ratelimit";
 import {
   scrapeProductPage,
   ScraperError,
@@ -37,6 +44,15 @@ function extractJsonText(rawText: string): string {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
+  const clientIp = getClientIp(request);
+  const ipLimit = await checkRateLimit({
+    tier: "ip_burst",
+    identifier: `ip:${clientIp}`,
+  });
+  if (!ipLimit.allowed) {
+    return createRateLimitErrorResponse(ipLimit);
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -76,6 +92,14 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const { url, storeProfileId } = parsedRequest.data;
   const locale: Locale = parsedRequest.data.locale ?? "en";
+
+  const userLimit = await checkRateLimit({
+    tier: "seo_diagnose",
+    identifier: `user:${user.id}`,
+  });
+  if (!userLimit.allowed) {
+    return createRateLimitErrorResponse(userLimit, locale);
+  }
 
   let selectedStore: StoreProfile | null = null;
   if (storeProfileId) {
@@ -210,9 +234,14 @@ export async function POST(request: NextRequest): Promise<Response> {
       },
     });
 
-    return result.toTextStreamResponse();
+    return result.toTextStreamResponse({
+      headers: buildRateLimitHeaders(userLimit),
+    });
   } catch (error: unknown) {
     console.error("[api/seo-diagnose] Failed to initialize AI stream:", error);
+    Sentry.captureException(error, {
+      tags: { route: "/api/seo-diagnose", stage: "init" },
+    });
     await refundUserCredits({
       userId: user.id,
       amount: SEO_DIAGNOSTIC_CREDIT_COST,
